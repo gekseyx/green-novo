@@ -62,6 +62,7 @@ npm run dev                              # http://localhost:5173
 2. Изменения в `backend/core/`, `backend/apps/accounts/`, `backend/config/`, `frontend/src/shared/`, `frontend/src/app/` — только через PR к владельцу платформы.
 3. URL-префиксы `/api/v1/<модуль>/` задаются в `backend/config/urls.py` — внутри своего app префикс не добавляйте.
 4. Общие сущности (например, `Plant`) принадлежат своей команде; остальные ссылаются на них FK и не меняют их модель.
+5. Важные данные архивируются (`archive()`), а не удаляются — правило в [docs/03-team-workflow.md](docs/03-team-workflow.md).
 
 Полные правила и git-flow: [docs/03-team-workflow.md](docs/03-team-workflow.md).
 

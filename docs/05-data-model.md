@@ -25,9 +25,10 @@ erDiagram
         enum role "admin | teacher | student"
         email email "NULL у школьников"
         datetime email_verified_at "NULL = email не подтверждён"
-        datetime approved_at "NULL = не подтверждён админом"
-        int approved_by_id FK "администратор, подтвердивший"
+        datetime approved_at "NULL = не подтверждён модератором"
+        int approved_by_id FK "админ или ответственный учитель той же школы"
         bool is_active
+        datetime archived_at "архив учётной записи (вместо удаления)"
         datetime date_joined
     }
 
@@ -35,6 +36,7 @@ erDiagram
         uuid id PK
         string name UK
         int responsible_teacher_id FK "1-1 к TeacherProfile этой школы, NULL допустим"
+        datetime archived_at "архив (вместо удаления)"
         datetime created_at
         datetime updated_at
     }
@@ -43,6 +45,7 @@ erDiagram
         uuid id PK
         int user_id FK "OneToOne"
         uuid school_id FK "одна школа на учителя"
+        datetime archived_at "архив (вместо удаления)"
         datetime created_at
         datetime updated_at
     }
@@ -52,6 +55,7 @@ erDiagram
         uuid school_id FK
         int teacher_id FK "ответственный за класс, NULL допустим"
         string name "например 7А"
+        datetime archived_at "архив (вместо удаления)"
         datetime created_at
         datetime updated_at
     }
@@ -61,6 +65,7 @@ erDiagram
         int user_id FK "OneToOne"
         uuid school_id FK "денормализовано из класса"
         uuid school_class_id FK "привязка при создании"
+        datetime archived_at "архив (вместо удаления)"
         datetime created_at
         datetime updated_at
     }
@@ -70,7 +75,7 @@ erDiagram
 
 | Сущность | Назначение | Ключевые правила |
 |---|---|---|
-| **User** | Учётная запись с ролью `admin` / `teacher` / `student` | `username` **всегда генерируется** по схеме «буква категории + 4 цифры»: `A0000` (администратор), `T0000` (учитель), `S0000` (школьник). Вход — **по username или по email**. Email хранится у учителей и админов, у школьников `NULL`. |
+| **User** | Учётная запись с ролью `admin` / `teacher` / `student` | `username` **всегда генерируется** по схеме «буква категории + 4 цифры»: `A0000` (администратор), `T0000` (учитель), `S0000` (школьник). Вход — **по username или по email**. Email хранится у учителей и админов, у школьников `NULL` (отсутствие сохраняется как NULL, не ""). Модерацию учителя проводит администратор **или ответственный учитель его школы**. Архив учётной записи (`archive()`) отключает вход. |
 | **School** | Школа. Ведётся администратором (он координирует все школы) | Название уникально. **Ответственный учитель задаётся в карточке школы** отдельной связью **1-1 на `TeacherProfile`** (`responsible_teacher`), а не флагом в профиле. |
 | **TeacherProfile** | Профиль учителя: одна школа, отвечает за классы | Несколько учителей работают в одной школе и отвечают за классы; кто из них ответственный за школу — определяет карточка школы. 1-1 гарантирует: профиль может быть ответственным максимум за одну школу. |
 | **SchoolClass** | Класс в школе (например «7А») | Уникальность имени в рамках школы. За классом закреплён учитель (у учителя — несколько классов). UUID класса — ключ QR-ссылки регистрации учеников (unguessable). |
@@ -107,12 +112,12 @@ erDiagram
 stateDiagram-v2
     [*] --> registered: регистрация: email, имя, пароль (дважды), школа
     registered --> email_verified: переход по ссылке из письма
-    email_verified --> approved: подтверждение администратором
+    email_verified --> approved: подтверждение администратором или ответственным учителем школы
     approved --> [*]: доступ к основному функционалу
 ```
 
 - `registered` → `email_verified`: поле `email_verified_at` (ссылка — подписанный токен `django.core.signing`, таблица токенов не нужна);
-- `email_verified` → `approved`: поля `approved_at`, `approved_by` (действие «Подтвердить учётные записи» в админ-панели).
+- `email_verified` → `approved`: поля `approved_at`, `approved_by` (метод `User.approve(moderator)`; модератор — администратор **или ответственный учитель той же школы**, в которой работает верифицируемый; в админ-панели — действие «Подтвердить учётные записи»).
 
 **Школьник** (модерации не требует):
 
@@ -125,6 +130,15 @@ stateDiagram-v2
 **Администратор**: создаётся только другим администратором в админ-панели Django (role=`admin`), без верификации/модерации.
 
 **Неавторизованный пользователь**: сущности БД нет — анонимный доступ ограничивается на уровне permissions (например, страницы «логин» и «регистрация учителя»).
+
+## Архивирование (вместо удаления)
+
+Правило платформы ([docs/03-team-workflow.md](03-team-workflow.md)): важные данные не удаляются — переносятся в архив.
+
+- **Решение о «важности» принято разработчиком модели** (владельцем платформы): все сущности блока важны — `User`, `School`, `TeacherProfile`, `SchoolClass`, `StudentProfile`.
+- Механизм: поле `archived_at` + методы `archive()` / `restore()`. Для сущностей на `core.UUIDModel` доступно из коробки; `User` реализует то же поведение отдельно.
+- Архив учётной записи (`User.archive()`) дополнительно отключает вход (`is_active=False`); `restore()` возвращает доступ.
+- Модули фильтруют архивные объекты в своих queryset'ах (`archived_at__isnull=True`); жёсткое удаление — только осознанно, через ревью владельца платформы.
 
 ## Что пока не моделируется
 

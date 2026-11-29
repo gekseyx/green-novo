@@ -31,16 +31,18 @@ class UserModelTests(TestCase):
                 User.objects.create_user(username="tester", password="pass-12345")
 
     def test_teacher_lifecycle_flags(self):
-        """Регистрация -> email подтверждён -> подтверждён администратором."""
+        """Регистрация -> email подтверждён -> подтверждён модератором (админ)."""
         admin = User.objects.create_user(
             username="A0001", password="pass-12345", role=User.Role.ADMIN
         )
+        school = School.objects.create(name="Школа №1")
         teacher = User.objects.create_user(
             username="T0001",
             password="pass-12345",
             email="teacher@school.local",
             role=User.Role.TEACHER,
         )
+        TeacherProfile.objects.create(user=teacher, school=school)
         self.assertFalse(teacher.is_email_verified)
         self.assertFalse(teacher.is_approved)
 
@@ -50,6 +52,104 @@ class UserModelTests(TestCase):
         self.assertTrue(teacher.is_email_verified)
         self.assertTrue(teacher.is_approved)
         self.assertEqual(teacher.approved_by, admin)
+
+    def test_approval_by_responsible_teacher_of_same_school(self):
+        """Верифицировать учителя может ответственный учитель его школы."""
+        school = School.objects.create(name="Школа №1")
+        responsible = User.objects.create_user(
+            username="T0001", password="pass-12345", role=User.Role.TEACHER
+        )
+        responsible_profile = TeacherProfile.objects.create(user=responsible, school=school)
+        school.responsible_teacher = responsible_profile
+        school.save()
+
+        newcomer = User.objects.create_user(
+            username="T0002", password="pass-12345", role=User.Role.TEACHER
+        )
+        TeacherProfile.objects.create(user=newcomer, school=school)
+
+        newcomer.approve(responsible)
+        newcomer.refresh_from_db()
+        self.assertTrue(newcomer.is_approved)
+        self.assertEqual(newcomer.approved_by, responsible)
+
+    def test_approval_by_responsible_teacher_of_other_school_rejected(self):
+        """Ответственный учитель другой школы подтверждать не может."""
+        school_a = School.objects.create(name="Школа №1")
+        school_b = School.objects.create(name="Школа №2")
+        responsible = User.objects.create_user(
+            username="T0001", password="pass-12345", role=User.Role.TEACHER
+        )
+        responsible_profile = TeacherProfile.objects.create(user=responsible, school=school_a)
+        School.objects.filter(pk=school_a.pk).update(responsible_teacher=responsible_profile)
+
+        newcomer = User.objects.create_user(
+            username="T0002", password="pass-12345", role=User.Role.TEACHER
+        )
+        TeacherProfile.objects.create(user=newcomer, school=school_b)
+
+        with self.assertRaises(ValidationError):
+            newcomer.approve(responsible)
+        newcomer.refresh_from_db()
+        self.assertFalse(newcomer.is_approved)
+
+    def test_approval_by_plain_teacher_rejected(self):
+        """Обычный учитель (не ответственный) подтверждать не может."""
+        school = School.objects.create(name="Школа №1")
+        plain_teacher = User.objects.create_user(
+            username="T0001", password="pass-12345", role=User.Role.TEACHER
+        )
+        TeacherProfile.objects.create(user=plain_teacher, school=school)
+
+        newcomer = User.objects.create_user(
+            username="T0002", password="pass-12345", role=User.Role.TEACHER
+        )
+        TeacherProfile.objects.create(user=newcomer, school=school)
+
+        with self.assertRaises(ValidationError):
+            newcomer.approve(plain_teacher)
+        self.assertFalse(newcomer.is_approved)
+
+    def test_cannot_self_approve(self):
+        """Ответственный учитель не может подтвердить собственную учётную запись."""
+        school = School.objects.create(name="Школа №1")
+        responsible = User.objects.create_user(
+            username="T0001", password="pass-12345", role=User.Role.TEACHER
+        )
+        responsible_profile = TeacherProfile.objects.create(user=responsible, school=school)
+        school.responsible_teacher = responsible_profile
+        school.save()
+
+        with self.assertRaises(ValidationError):
+            responsible.approve(responsible)
+        self.assertFalse(responsible.is_approved)
+
+    def test_user_archive_and_restore(self):
+        """Архив учётной записи вместо удаления: архив отключает вход, восстановление возвращает."""
+        user = User.objects.create_user(username="S0009", password="pass-12345")
+
+        user.archive()
+        user.refresh_from_db()
+        self.assertTrue(user.is_archived)
+        self.assertFalse(user.is_active)
+
+        user.restore()
+        user.refresh_from_db()
+        self.assertFalse(user.is_archived)
+        self.assertTrue(user.is_active)
+
+    def test_uuid_entity_archive_and_restore(self):
+        """Сущности на UUIDModel архивируются, а не удаляются."""
+        school = School.objects.create(name="Школа №1")
+        self.assertFalse(school.is_archived)
+
+        school.archive()
+        school.refresh_from_db()
+        self.assertTrue(school.is_archived)
+
+        school.restore()
+        school.refresh_from_db()
+        self.assertFalse(school.is_archived)
 
     def test_school_responsible_teacher_must_belong_to_school(self):
         """Ответственный учитель школы должен работать в этой школе (clean)."""
@@ -149,6 +249,15 @@ class AuthApiTests(APITestCase):
         response = self.client.post(
             reverse("token_obtain_pair"),
             {"username": "S0001", "password": "wrong"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_archived_user_cannot_login(self):
+        self.user.archive()
+        response = self.client.post(
+            reverse("token_obtain_pair"),
+            {"username": "S0001", "password": "strong-pass-123"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

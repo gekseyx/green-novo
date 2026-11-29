@@ -1,13 +1,22 @@
-from django.contrib import admin
+from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin
+from django.core.exceptions import ValidationError
 
 from .models import School, SchoolClass, StudentProfile, TeacherProfile, User
 
 
 @admin.action(description="Подтвердить учётные записи (модерация учителей)")
 def approve_users(modeladmin, request, queryset):
+    rejected = []
     for user in queryset:
-        user.approve(request.user)
+        try:
+            user.approve(request.user)
+        except ValidationError as exc:
+            rejected.append(f"{user.username}: {'; '.join(exc.messages)}")
+    if rejected:
+        modeladmin.message_user(
+            request, "Не подтверждены: " + "; ".join(rejected), level=messages.WARNING
+        )
 
 
 @admin.register(User)
@@ -20,7 +29,7 @@ class PlatformUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (
         (
             "Роль и подтверждение",
-            {"fields": ("role", "email_verified_at", "approved_at", "approved_by")},
+            {"fields": ("role", "email_verified_at", "approved_at", "approved_by", "archived_at")},
         ),
     )
     add_fieldsets = UserAdmin.add_fieldsets + (
