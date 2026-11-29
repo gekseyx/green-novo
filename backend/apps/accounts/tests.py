@@ -202,6 +202,139 @@ class UserModelTests(TestCase):
             profile.full_clean()
 
 
+class StudentRegistrationApiTests(APITestCase):
+    """Сценарий: учитель получает ссылку класса, ученик по ней создаёт учётную запись."""
+
+    def setUp(self):
+        self.school = School.objects.create(name="Школа №1")
+        self.teacher = User.objects.create_user(
+            username="T0001", password="strong-pass-123", role=User.Role.TEACHER
+        )
+        self.teacher_profile = TeacherProfile.objects.create(user=self.teacher, school=self.school)
+        self.class_7a = SchoolClass.objects.create(
+            school=self.school, name="7А", teacher=self.teacher
+        )
+        self.class_7b = SchoolClass.objects.create(school=self.school, name="7Б")
+
+    def _auth(self):
+        response = self.client.post(
+            reverse("token_obtain_pair"),
+            {"username": "T0001", "password": "strong-pass-123"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return {"HTTP_AUTHORIZATION": f"Bearer {response.data['access']}"}
+
+    def test_teacher_classes_own_only(self):
+        """Обычный учитель видит только свои классы, чужих школы — нет."""
+        response = self.client.get(reverse("teacher_classes"), **self._auth())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [(c["name"], c["school_name"]) for c in response.data], [("7А", "Школа №1")]
+        )
+
+    def test_teacher_classes_school_responsible_sees_all(self):
+        """Ответственный за школу видит все классы школы, но не чужой школы."""
+        School.objects.filter(pk=self.school.pk).update(
+            responsible_teacher=self.teacher_profile
+        )
+        other_school = School.objects.create(name="Школа №2")
+        other_teacher = User.objects.create_user(
+            username="T0002", password="strong-pass-123", role=User.Role.TEACHER
+        )
+        TeacherProfile.objects.create(user=other_teacher, school=other_school)
+        SchoolClass.objects.create(school=other_school, name="5А", teacher=other_teacher)
+
+        response = self.client.get(reverse("teacher_classes"), **self._auth())
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual([c["name"] for c in response.data], ["7А", "7Б"])
+
+    def test_teacher_classes_requires_teacher(self):
+        """Школьнику и без роли учителя endpoint недоступен."""
+        student = User.objects.create_user(username="S0001", password="strong-pass-123")
+        access = self.client.post(
+            reverse("token_obtain_pair"),
+            {"username": "S0001", "password": "strong-pass-123"},
+            format="json",
+        ).data["access"]
+        response = self.client.get(
+            reverse("teacher_classes"), HTTP_AUTHORIZATION=f"Bearer {access}"
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(StudentProfile.objects.filter(user=student).exists())
+
+    def test_student_registration_flow(self):
+        """Ученик регистрируется по ссылке класса и входит по коду и паролю."""
+        response = self.client.post(
+            reverse("student_registration"),
+            {"class_id": str(self.class_7a.pk), "password": "ученик-пароль-1"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["username"], "S0001")
+        self.assertEqual(response.data["class_name"], "7А")
+        self.assertEqual(response.data["school_name"], "Школа №1")
+
+        profile = StudentProfile.objects.get(user__username="S0001")
+        self.assertEqual(profile.school_class, self.class_7a)
+        self.assertEqual(profile.school, self.school)
+
+        # Вход по выданному коду
+        login = self.client.post(
+            reverse("token_obtain_pair"),
+            {"username": "S0001", "password": "ученик-пароль-1"},
+            format="json",
+        )
+        self.assertEqual(login.status_code, status.HTTP_200_OK)
+
+    def test_student_registration_unknown_class_rejected(self):
+        import uuid
+
+        response = self.client.post(
+            reverse("student_registration"),
+            {"class_id": str(uuid.uuid4()), "password": "ученик-пароль-1"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertFalse(User.objects.filter(role=User.Role.STUDENT).exists())
+
+    def test_student_registration_archived_class_rejected(self):
+        self.class_7a.archive()
+        response = self.client.post(
+            reverse("student_registration"),
+            {"class_id": str(self.class_7a.pk), "password": "ученик-пароль-1"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_student_registration_weak_password_rejected(self):
+        """Пароль проверяется стандартными валидаторами Django (цифровой — слабый)."""
+        response = self.client.post(
+            reverse("student_registration"),
+            {"class_id": str(self.class_7a.pk), "password": "12345678"},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("password", response.data)
+        self.assertFalse(User.objects.filter(role=User.Role.STUDENT).exists())
+
+    def test_student_registration_class_info_public(self):
+        """Публичные данные класса из ссылки доступны без авторизации."""
+        response = self.client.get(
+            reverse("student_registration_class", args=[self.class_7a.pk])
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data,
+            {"class_id": str(self.class_7a.pk), "class_name": "7А", "school_name": "Школа №1"},
+        )
+
+        unknown = self.client.get(
+            reverse("student_registration_class", args=["00000000-0000-0000-0000-000000000000"])
+        )
+        self.assertEqual(unknown.status_code, status.HTTP_404_NOT_FOUND)
+
+
 class AuthApiTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="S0001", password="strong-pass-123")
@@ -240,6 +373,73 @@ class AuthApiTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["username"], "S0001")
         self.assertEqual(response.data["role"], "student")
+
+    def test_me_profile_for_student(self):
+        """У школьника в /me/ приходят школа, класс и учитель его класса."""
+        school = School.objects.create(name="Школа №1")
+        teacher = User.objects.create_user(
+            username="T0001", password="strong-pass-123", role=User.Role.TEACHER,
+            first_name="Иван", last_name="Иванов",
+        )
+        TeacherProfile.objects.create(user=teacher, school=school)
+        school_class = SchoolClass.objects.create(school=school, name="7А", teacher=teacher)
+        StudentProfile.objects.create(
+            user=self.user, school=school, school_class=school_class
+        )
+
+        access = self._get_access_token("S0001")
+        response = self.client.get(reverse("me"), HTTP_AUTHORIZATION=f"Bearer {access}")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["role_display"], "Школьник")
+        self.assertEqual(
+            response.data["profile"],
+            {
+                "school": "Школа №1",
+                "school_class": "7А",
+                "responsible": {"username": "T0001", "name": "Иванов Иван"},
+            },
+        )
+
+    def test_me_profile_for_teacher(self):
+        """У учителя — школа и ответственный учитель школы; класса нет."""
+        school = School.objects.create(name="Школа №1")
+        teacher = User.objects.create_user(
+            username="T0002", password="strong-pass-123", role=User.Role.TEACHER
+        )
+        TeacherProfile.objects.create(user=teacher, school=school)
+        responsible = User.objects.create_user(
+            username="T0001", password="strong-pass-123", role=User.Role.TEACHER
+        )
+        responsible_profile = TeacherProfile.objects.create(user=responsible, school=school)
+        school.responsible_teacher = responsible_profile
+        school.save()
+
+        access = self._get_access_token("T0002")
+        response = self.client.get(reverse("me"), HTTP_AUTHORIZATION=f"Bearer {access}")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["role_display"], "Учитель")
+        self.assertEqual(
+            response.data["profile"],
+            {
+                "school": "Школа №1",
+                "school_class": None,
+                "responsible": {"username": "T0001", "name": None},
+            },
+        )
+
+    def test_me_profile_without_bindings(self):
+        """Без профиля (например, администратор) поля контекста пустые."""
+        User.objects.create_user(
+            username="A0001", password="strong-pass-123", role=User.Role.ADMIN
+        )
+
+        access = self._get_access_token("A0001")
+        response = self.client.get(reverse("me"), HTTP_AUTHORIZATION=f"Bearer {access}")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            response.data["profile"],
+            {"school": None, "school_class": None, "responsible": None},
+        )
 
     def test_me_requires_authentication(self):
         response = self.client.get(reverse("me"))

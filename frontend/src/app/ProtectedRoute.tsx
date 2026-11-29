@@ -1,6 +1,6 @@
 import { IonSpinner } from "@ionic/react";
 import type { ReactNode } from "react";
-import { Redirect } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 
 import { useAuthStore } from "../shared/stores/auth";
 
@@ -15,6 +15,6 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
       </div>
     );
   }
-  if (status === "guest") return <Redirect to="/login" />;
+  if (status === "guest") return <Navigate to="/login" replace />;
   return <>{children}</>;
 }

@@ -8,7 +8,7 @@
 | База данных | **SQLite** | Нулевая эксплуатационная сложность для студенческого проекта: файл, бэкап копированием, без отдельного сервера БД. |
 | Развёртывание | **Без Docker** | Каждый сервис запускается локально (venv / npm / uvicorn) — меньше движущихся частей, проще у студентов. |
 | Репозитории | **Монорепозиторий** | Общие доки и контракты, атомарные интеграционные PR. Владение — через `CODEOWNERS` и защиту веток. |
-| Фронтенд | **Один SPA** | TypeScript + React + Vite, Ionic Framework (мобильный UI), TailwindCSS. Серверное состояние — TanStack Query, клиентское — Zustand, локальное хранилище — Dexie (IndexedDB), карты — OpenStreetMap + Leaflet. |
+| Фронтенд | **Один SPA** | TypeScript + React + Vite, Ionic Framework 9 + react-router 6 (мобильный UI), TailwindCSS (утилиты без preflight — базовые стили даёт Ionic). Серверное состояние — TanStack Query, клиентское — Zustand, локальное хранилище — Dexie (IndexedDB), карты — OpenStreetMap + Leaflet. |
 | Авторизация | **SimpleJWT** | `apps/accounts` выдаёт JWT; все модули проверяют его стандартными средствами DRF. |
 | Бот Max | **Отдельный сервис** | Живёт в том же монорепо, авторизуется сервисным токеном. |
 
@@ -16,10 +16,11 @@
 
 ```
                          ┌──────────────────────────────────────┐
-   Пользователи ────────▶│  React SPA (Ionic, mobile-first)     │
+   Пользователи ────────▶│  React SPA (Ionic 9, mobile-first)   │
                          │  features: auth/plants/watering/     │
-                         │  diary   state: TanStack Query +     │
-                         │  Zustand   local: Dexie   maps: Leaflet │
+                         │  diary/profile    state: TanStack    │
+                         │  Query + Zustand  local: Dexie       │
+                         │  maps: Leaflet                       │
                          └──────────────┬───────────────────────┘
                                         │  JSON + JWT (Authorization: Bearer)
                                         ▼
@@ -52,8 +53,9 @@
 
 ## Фронтенд: каркас
 
-- `src/app/` — маршруты, Ionic-табы (владелец платформы).
+- `src/app/` — маршруты (react-router 6), Ionic-табы (владелец платформы).
 - `src/shared/` — api-client с JWT, TanStack Query, Zustand-сторы, Dexie, компоненты (владелец платформы).
+- `src/theme/` — `variables.css` с палитрой бренда (владелец платформы; правила — [06-brandbook.md](06-brandbook.md)).
 - `src/features/<модуль>/` — модули команд; страницы строятся из Ionic-компонентов, данные — через `useQuery`.
 
 ## Как модули собираются в платформу

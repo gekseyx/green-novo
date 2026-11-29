@@ -28,7 +28,7 @@ export function PlantsPage() {
   return (
     <IonPage>
       <IonHeader>
-        <IonToolbar>
+        <IonToolbar color="primary">
           <IonTitle>Мои растения</IonTitle>
         </IonToolbar>
       </IonHeader>
@@ -38,7 +38,11 @@ export function PlantsPage() {
             <IonSpinner name="crescent" />
           </div>
         )}
-        {isError && <IonNote className="ion-padding">Не удалось загрузить растения</IonNote>}
+        {isError && (
+          <div className="ion-padding">
+            <IonNote>Не удалось загрузить растения</IonNote>
+          </div>
+        )}
         {data && (
           <IonList inset>
             {data.results.map((plant) => (

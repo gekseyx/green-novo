@@ -1,6 +1,60 @@
-@import "tailwindcss";
+/* Tailwind: только токены (theme) и утилиты, БЕЗ preflight-сброса.
+   Базовые стили даёт сам Ionic (normalize.css/structure.css); preflight
+   Tailwind, подключённый поверх Ionic, сбрасывает их и ломает раскладку
+   (налезающие элементы, потерянные отступы). */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
 
-/* Tailwind подключён для утилитарных стилей; базовый UI — компоненты Ionic. */
 body {
-  background-color: #f4f4f5;
+  background-color: var(--ion-background-color);
+}
+
+/* Подсказка-примечание IonNote (docs/06-brandbook.md п. 4; правило из мокапов). */
+ion-note.hint {
+  display: block;
+  margin: -6px 0 12px;
+  padding: 0 32px;
+  font-size: 13px;
+}
+
+/* Вариант подсказки после блоковой кнопки: базовые -6px сверху рассчитаны
+   на заметку под полем ввода и прижимают её вплотную к кнопке. */
+ion-note.hint--button {
+  margin-top: 16px;
+}
+
+/* QR-карточка ссылки регистрации (белая карточка-секция, п. 6 брендбука). */
+.qr-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 16px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+}
+
+.qr-card img {
+  width: 200px;
+  height: 200px;
+}
+
+/* Код входа ученика (S0000) — как название бренда, 24 px / 700. */
+.code {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ion-color-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Основная область — колонка не шире 920px по центру окна (как нижнее меню):
+   на десктопе контент и заголовки не растягиваются на весь экран.
+   Фон тулбара и контента остаётся во всю ширину. */
+ion-toolbar::part(container),
+ion-content::part(scroll) {
+  width: 100%;
+  max-width: 920px;
+  margin-inline: auto;
 }

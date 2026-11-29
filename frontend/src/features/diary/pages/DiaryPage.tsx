@@ -28,7 +28,7 @@ export function DiaryPage() {
   return (
     <IonPage>
       <IonHeader>
-        <IonToolbar>
+        <IonToolbar color="primary">
           <IonTitle>Дневник наблюдений</IonTitle>
         </IonToolbar>
       </IonHeader>
@@ -38,7 +38,11 @@ export function DiaryPage() {
             <IonSpinner name="crescent" />
           </div>
         )}
-        {isError && <IonNote className="ion-padding">Не удалось загрузить дневник</IonNote>}
+        {isError && (
+          <div className="ion-padding">
+            <IonNote>Не удалось загрузить дневник</IonNote>
+          </div>
+        )}
         {data && (
           <IonList inset>
             {data.results.map((entry) => (

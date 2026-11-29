@@ -31,7 +31,7 @@ export function WateringPage() {
   return (
     <IonPage>
       <IonHeader>
-        <IonToolbar>
+        <IonToolbar color="primary">
           <IonTitle>Расписания полива</IonTitle>
         </IonToolbar>
       </IonHeader>
@@ -41,7 +41,11 @@ export function WateringPage() {
             <IonSpinner name="crescent" />
           </div>
         )}
-        {isError && <IonNote className="ion-padding">Не удалось загрузить расписания</IonNote>}
+        {isError && (
+          <div className="ion-padding">
+            <IonNote>Не удалось загрузить расписания</IonNote>
+          </div>
+        )}
         {data && (
           <IonList inset>
             {data.results.map((schedule) => (

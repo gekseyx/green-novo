@@ -1,0 +1,66 @@
+/* Единственное место правки темы (docs/06-brandbook.md, п. 2).
+   Производные -shade/-tint/-contrast — только через генератор Ionic. */
+:root {
+  --ion-color-primary: #2e8060;
+  --ion-color-primary-rgb: 46, 128, 96;
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+  --ion-color-primary-shade: #287154;
+  --ion-color-primary-tint: #438d70;
+
+  --ion-color-secondary: #2673b3;
+  --ion-color-secondary-rgb: 38, 115, 179;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #21659e;
+  --ion-color-secondary-tint: #3c81bb;
+
+  --ion-color-tertiary: #7157d6;
+  --ion-color-tertiary-rgb: 113, 87, 214;
+  --ion-color-tertiary-contrast: #ffffff;
+  --ion-color-tertiary-contrast-rgb: 255, 255, 255;
+  --ion-color-tertiary-shade: #634dbc;
+  --ion-color-tertiary-tint: #7f68da;
+
+  --ion-color-success: #2b8339;
+  --ion-color-success-rgb: 43, 131, 57;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #267332;
+  --ion-color-success-tint: #408f4d;
+
+  --ion-color-warning: #e8930c;
+  --ion-color-warning-rgb: 232, 147, 12;
+  --ion-color-warning-contrast: #000000;
+  --ion-color-warning-contrast-rgb: 0, 0, 0;
+  --ion-color-warning-shade: #cc810b;
+  --ion-color-warning-tint: #ea9e24;
+
+  --ion-color-danger: #cf3b3b;
+  --ion-color-danger-rgb: 207, 59, 59;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #b63434;
+  --ion-color-danger-tint: #d44f4f;
+
+  --ion-color-light: #f4f6f3;
+  --ion-color-light-rgb: 244, 246, 243;
+  --ion-color-light-contrast: #000000;
+  --ion-color-light-contrast-rgb: 0, 0, 0;
+  --ion-color-light-shade: #d7d8d6;
+  --ion-color-light-tint: #f5f7f4;
+
+  --ion-color-medium: #7f8b85;
+  --ion-color-medium-rgb: 127, 139, 133;
+  --ion-color-medium-contrast: #000000;
+  --ion-color-medium-contrast-rgb: 0, 0, 0;
+  --ion-color-medium-shade: #707a75;
+  --ion-color-medium-tint: #8c9791;
+
+  --ion-color-dark: #26332c;
+  --ion-color-dark-rgb: 38, 51, 44;
+  --ion-color-dark-contrast: #ffffff;
+  --ion-color-dark-contrast-rgb: 255, 255, 255;
+  --ion-color-dark-shade: #212d27;
+  --ion-color-dark-tint: #3c4741;
+}

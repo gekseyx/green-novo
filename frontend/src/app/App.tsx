@@ -9,18 +9,23 @@ import {
   setupIonicReact,
 } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
-import { bookOutline, leafOutline, waterOutline } from "ionicons/icons";
+import { bookOutline, leafOutline, personOutline, waterOutline } from "ionicons/icons";
 import { useEffect } from "react";
-import { Redirect, Route } from "react-router-dom";
+import { Navigate, Route } from "react-router-dom";
 
 import { LoginPage } from "../features/auth/pages/LoginPage";
+import { StudentInvitePage } from "../features/auth/pages/StudentInvitePage";
+import { StudentRegisterPage } from "../features/auth/pages/StudentRegisterPage";
 import { DiaryPage } from "../features/diary/pages/DiaryPage";
 import { PlantsPage } from "../features/plants/pages/PlantsPage";
+import { ProfilePage } from "../features/profile/pages/ProfilePage";
 import { WateringPage } from "../features/watering/pages/WateringPage";
 import { useAuthStore } from "../shared/stores/auth";
 import { ProtectedRoute } from "./ProtectedRoute";
 
-setupIonicReact();
+// Material (md) — стиль компонентов по умолчанию (docs/06-brandbook.md п. 7):
+// без конфига Ionic сам выбирает режим по платформе (на iPhone — iOS-стиль).
+setupIonicReact({ mode: "md" });
 
 /**
  * Карта маршрутов + нижние табы (mobile-shell).
@@ -36,16 +41,27 @@ export function App() {
     <IonApp>
       <IonReactRouter>
         <IonRouterOutlet>
-          <Route exact path="/login" component={LoginPage} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register/student/:classId" element={<StudentRegisterPage />} />
           <Route
-            render={() => (
+            path="/students/invite"
+            element={
+              <ProtectedRoute>
+                <StudentInvitePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="*"
+            element={
               <ProtectedRoute>
                 <IonTabs>
                   <IonRouterOutlet>
-                    <Route exact path="/plants" component={PlantsPage} />
-                    <Route exact path="/watering" component={WateringPage} />
-                    <Route exact path="/diary" component={DiaryPage} />
-                    <Route exact path="/" render={() => <Redirect to="/plants" />} />
+                    <Route path="/plants" element={<PlantsPage />} />
+                    <Route path="/watering" element={<WateringPage />} />
+                    <Route path="/diary" element={<DiaryPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/" element={<Navigate to="/plants" replace />} />
                   </IonRouterOutlet>
 
                   <IonTabBar slot="bottom">
@@ -61,10 +77,14 @@ export function App() {
                       <IonIcon aria-hidden="true" icon={bookOutline} />
                       <IonLabel>Дневник</IonLabel>
                     </IonTabButton>
+                    <IonTabButton tab="profile" href="/profile">
+                      <IonIcon aria-hidden="true" icon={personOutline} />
+                      <IonLabel>Профиль</IonLabel>
+                    </IonTabButton>
                   </IonTabBar>
                 </IonTabs>
               </ProtectedRoute>
-            )}
+            }
           />
         </IonRouterOutlet>
       </IonReactRouter>
