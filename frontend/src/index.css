@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* Tailwind подключён для утилитарных стилей; базовый UI — компоненты Ionic. */
+body {
+  background-color: #f4f4f5;
+}

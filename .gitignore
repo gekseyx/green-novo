@@ -1,0 +1,85 @@
+# ================================================
+# Python / pip (backend, services/assistant-bot)
+# ================================================
+
+# Виртуальные окружения (создаются pip на хосте разработчика)
+.venv/
+venv/
+env/
+ENV/
+
+# Байт-код и кэши интерпретатора
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Кэши инструментов
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+.hypothesis/
+
+# Артефакты сборки пакетов (setuptools / wheel)
+build/
+dist/
+*.egg-info/
+*.egg
+.eggs/
+
+# Django: БД, статика загруженных файлов, логи
+db.sqlite3
+*.sqlite3
+*.sqlite3-journal
+media/
+staticfiles/
+*.log
+
+# ================================================
+# Node / npm (frontend)
+# ================================================
+
+# Зависимости, устанавливаемые npm на хосте разработчика
+node_modules/
+
+# Сборка Vite и кэши инструментов
+dist/
+dist-ssr/
+.vite/
+*.tsbuildinfo
+.eslintcache
+.stylelintcache
+coverage/
+
+# Логи npm / pnpm / yarn
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+.npm/
+
+# ================================================
+# Окружение и секреты
+# ================================================
+.env
+.env.*
+*.local
+!.env.example
+
+# ================================================
+# Локальные артефакты инструментов разработчика
+# ================================================
+.zcode/
+
+# ================================================
+# IDE / ОС
+# ================================================
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
