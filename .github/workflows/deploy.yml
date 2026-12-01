@@ -69,8 +69,8 @@ jobs:
           # CORS_ALLOWED_ORIGINS, SERVICE_TOKEN. set -x запрещён — не логировать секреты.
           set -a; . ../.env; set +a
           export DJANGO_SETTINGS_MODULE=config.settings.prod
-          backend/.venv/bin/python manage.py migrate --noinput
-          backend/.venv/bin/python manage.py collectstatic --noinput --clear
+          .venv/bin/python manage.py migrate --noinput
+          .venv/bin/python manage.py collectstatic --noinput --clear
           # root-деплой создаёт root-файлы, а сервис работает под DEPLOY_OWNER —
           # вернуть владение (иначе gunicorn не сможет писать в SQLite)
           chown -R "$DEPLOY_OWNER" "$DEPLOY_DIR"
