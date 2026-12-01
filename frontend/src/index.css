@@ -82,6 +82,52 @@ ion-title .title-mark {
   transform: translateY(-2px);
 }
 
+/* Firefox: удерживать ion-input и его нативное поле в границах контейнера
+   (intrinsic-размеры полей fill="outline" в FF могут распирать форму при
+   нестандартных настройках шрифта/масштаба). ion-input рендерится в light
+   DOM (scoped-инкапсуляция, не shadow) — поле стилизуется напрямую;
+   !important перекрывает .native-input.sc-ion-input-* { min-width: 2ch }. */
+ion-input {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+ion-input .native-input {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  box-sizing: border-box;
+}
+
+/* Firefox/Chrome: жёлтый фон автозаполнения нативного поля рисуется поверх
+   рамки fill="outline" (поле выглядит выходящим за границы). Нативное поле
+   лежит выше рамки-контейнера, поэтому фон отключаем во всех autofill-состояниях.
+   !important перекрывает UA-стили autofill и inline-заливки. */
+ion-input .native-input,
+ion-input .native-input:autofill,
+ion-input .native-input:-moz-autofill,
+ion-input .native-input:-webkit-autofill {
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+}
+
+/* input:autofill — подстраховка, если движок форсирует фон: сужаем поле
+   по вертикали, чтобы заливка не доходила до рамки (зазор 5 px сверху/снизу). */
+ion-input .native-input:autofill,
+ion-input .native-input:-moz-autofill,
+ion-input .native-input:-webkit-autofill {
+  height: calc(100% - 10px) !important;
+  margin: 5px 0 !important;
+}
+
+ion-input .input-label-text {
+  max-width: 100%;
+}
+
 .brand__name {
   font-size: 24px;
   font-weight: 700;

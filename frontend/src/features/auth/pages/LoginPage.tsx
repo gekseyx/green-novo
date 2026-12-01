@@ -41,7 +41,7 @@ export function LoginPage() {
   return (
     <IonPage>
       <IonContent className="ion-padding">
-        <div className="mx-auto flex min-h-full max-w-md flex-col justify-center py-4">
+        <div className="mx-auto flex min-h-full max-w-md min-w-0 flex-col justify-center py-4">
           {/* Полноразмерный логотип над названием (docs/06-brandbook.md п. 1) */}
           <BrandMark text="Платформа ухода за растениями" full />
 
