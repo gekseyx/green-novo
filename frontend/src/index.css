@@ -49,6 +49,53 @@ ion-note.hint--button {
   font-variant-numeric: tabular-nums;
 }
 
+/* Бренд-блок экранов входа/регистрации (мокапы .brand): знак над названием,
+   по центру. Знак — круглый логотип платформы (frontend/public/logo-circle.png). */
+.brand {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 20px 24px 16px;
+  text-align: center;
+}
+
+.brand__mark {
+  width: 64px;
+  height: 64px;
+}
+
+/* Полноразмерный логотип на странице входа: 440×440, на узких экранах
+   сжимается по ширине, не ломая вёрстку. */
+.brand__mark--full {
+  width: 440px;
+  height: auto;
+  max-width: 100%;
+}
+
+/* Круглая мини-версия логотипа слева от заголовка раздела (в тулбаре). */
+ion-title .title-mark {
+  display: inline-block;
+  width: 26px;
+  height: 26px;
+  margin-inline-end: 8px;
+  vertical-align: middle;
+  transform: translateY(-2px);
+}
+
+.brand__name {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ion-color-primary);
+}
+
+.brand__text {
+  margin: 0;
+  max-width: 280px;
+  font-size: 14px;
+  color: var(--ion-color-step-700);
+}
+
 /* Основная область — колонка не шире 920px по центру окна (как нижнее меню):
    на десктопе контент и заголовки не растягиваются на весь экран.
    Фон тулбара и контента остаётся во всю ширину. */

@@ -7,13 +7,13 @@ import {
   IonLabel,
   IonList,
   IonPage,
-  IonTitle,
   IonToolbar,
   useIonAlert,
   useIonRouter,
 } from "@ionic/react";
 import { logOutOutline, personAddOutline, personOutline, schoolOutline } from "ionicons/icons";
 
+import { SectionTitle } from "../../../shared/components/SectionTitle";
 import { useAuthStore } from "../../../shared/stores/auth";
 
 // TODO(команда платформы): привязка бота Max (код /auth/bot/link-code/) размещается здесь.
@@ -42,7 +42,7 @@ export function ProfilePage() {
     <IonPage>
       <IonHeader>
         <IonToolbar color="primary">
-          <IonTitle>Профиль</IonTitle>
+          <SectionTitle title="Профиль" />
         </IonToolbar>
       </IonHeader>
       <IonContent>

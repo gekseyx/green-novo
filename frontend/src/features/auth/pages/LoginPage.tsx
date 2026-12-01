@@ -10,6 +10,7 @@ import {
 import { useState, type FormEvent } from "react";
 import { Navigate } from "react-router-dom";
 
+import { BrandMark } from "../../../shared/components/BrandMark";
 import { useAuthStore } from "../../../shared/stores/auth";
 
 /** Экран входа. Регистрация появится вместе с расширением блока auth. */
@@ -40,10 +41,9 @@ export function LoginPage() {
   return (
     <IonPage>
       <IonContent className="ion-padding">
-        <div className="mx-auto flex h-full max-w-md flex-col justify-center">
-          {/* Цвета — из палитры бренда (docs/06-brandbook.md): primary и muted-ступени */}
-          <h1 className="mt-0 mb-1 text-2xl font-bold text-(--ion-color-primary)">Green Novo</h1>
-          <p className="mb-8 text-sm text-(--ion-color-step-700)">Платформа ухода за растениями</p>
+        <div className="mx-auto flex min-h-full max-w-md flex-col justify-center py-4">
+          {/* Полноразмерный логотип над названием (docs/06-brandbook.md п. 1) */}
+          <BrandMark text="Платформа ухода за растениями" full />
 
           <form onSubmit={handleSubmit} className="space-y-3">
             <IonInput

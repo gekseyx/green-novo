@@ -18,6 +18,7 @@ import {
   fetchRegistrationClass,
   registerStudent,
 } from "../../../shared/api/auth";
+import { BrandMark } from "../../../shared/components/BrandMark";
 import type { StudentRegistrationResult } from "../../../shared/api/types";
 
 async function loadClass(classId: string) {
@@ -67,10 +68,7 @@ export function StudentRegisterPage() {
 
   const renderForm = () => (
     <>
-      <h1 className="mt-0 mb-1 text-2xl font-bold text-(--ion-color-primary)">Школьный сад</h1>
-      <p className="mb-8 text-sm text-(--ion-color-step-700)">
-        Создание учётной записи ученика
-      </p>
+      <BrandMark text="Создание учётной записи ученика" />
 
       {isPending && <IonSpinner name="crescent" />}
       {isError && <IonNote color="danger">Ссылка недействительна или класс заархивирован.</IonNote>}
@@ -116,10 +114,7 @@ export function StudentRegisterPage() {
 
   const renderResult = () => (
     <>
-      <h1 className="mt-0 mb-1 text-2xl font-bold text-(--ion-color-primary)">Школьный сад</h1>
-      <p className="mb-8 text-sm text-(--ion-color-step-700)">
-        Учётная запись создана
-      </p>
+      <BrandMark text="Учётная запись создана" />
       <IonList inset>
         <IonItem>
           <IonLabel>

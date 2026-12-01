@@ -7,12 +7,12 @@ import {
   IonNote,
   IonPage,
   IonSpinner,
-  IonTitle,
   IonToolbar,
 } from "@ionic/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "../../../shared/api/client";
+import { SectionTitle } from "../../../shared/components/SectionTitle";
 import type { DiaryEntry, Paginated } from "../../../shared/api/types";
 
 // TODO(команда 3): лента наблюдений, фото, метрики роста.
@@ -29,7 +29,7 @@ export function DiaryPage() {
     <IonPage>
       <IonHeader>
         <IonToolbar color="primary">
-          <IonTitle>Дневник наблюдений</IonTitle>
+          <SectionTitle title="Дневник наблюдений" />
         </IonToolbar>
       </IonHeader>
       <IonContent>

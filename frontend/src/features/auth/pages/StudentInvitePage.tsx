@@ -74,7 +74,7 @@ export function StudentInvitePage() {
     // Шеринг средствами устройства: в списке будет Max, если он установлен.
     if (navigator.share) {
       try {
-        await navigator.share({ title: "Школьный сад — регистрация ученика", url: link });
+        await navigator.share({ title: "Укоренись в Новороссийске — регистрация ученика", url: link });
         return;
       } catch {
         return; // пользователь закрыл шит

@@ -7,12 +7,12 @@ import {
   IonNote,
   IonPage,
   IonSpinner,
-  IonTitle,
   IonToolbar,
 } from "@ionic/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "../../../shared/api/client";
+import { SectionTitle } from "../../../shared/components/SectionTitle";
 import type { Paginated, WateringSchedule } from "../../../shared/api/types";
 
 // TODO(команда 2): планирование полива с учётом погоды, создание расписаний.
@@ -32,7 +32,7 @@ export function WateringPage() {
     <IonPage>
       <IonHeader>
         <IonToolbar color="primary">
-          <IonTitle>Расписания полива</IonTitle>
+          <SectionTitle title="Расписания полива" />
         </IonToolbar>
       </IonHeader>
       <IonContent>

@@ -7,12 +7,12 @@ import {
   IonNote,
   IonPage,
   IonSpinner,
-  IonTitle,
   IonToolbar,
 } from "@ionic/react";
 import { useQuery } from "@tanstack/react-query";
 
 import { api } from "../../../shared/api/client";
+import { SectionTitle } from "../../../shared/components/SectionTitle";
 import type { Paginated, Plant } from "../../../shared/api/types";
 
 // TODO(команда 1): карточка растения с фото и паспортом, создание/редактирование.
@@ -29,7 +29,7 @@ export function PlantsPage() {
     <IonPage>
       <IonHeader>
         <IonToolbar color="primary">
-          <IonTitle>Мои растения</IonTitle>
+          <SectionTitle title="Мои растения" />
         </IonToolbar>
       </IonHeader>
       <IonContent>
