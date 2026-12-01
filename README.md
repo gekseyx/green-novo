@@ -74,6 +74,7 @@ npm run dev                              # http://localhost:5173
 - [docs/04-dev-setup.md](docs/04-dev-setup.md) — окружение для каждой команды
 - [docs/05-data-model.md](docs/05-data-model.md) — модель данных (ER-диаграмма, роли, жизненные циклы)
 - [docs/06-brandbook.md](docs/06-brandbook.md) — брендбук: палитра, статусы, иконки, графические элементы, правила стилизации фронтенда
+- [docs/07-deploy.md](docs/07-deploy.md) — развертывание на целевой хост через GitHub Actions (SSH, systemd, nginx)
 
 Документация команд (ведётся изолированно, в папке модуля):
 

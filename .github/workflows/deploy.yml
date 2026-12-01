@@ -1,0 +1,151 @@
+name: Deploy
+
+# Развертывание на целевой хост по SSH (без Docker, как и вся платформа):
+#   backend  — git pull на хосте → venv → migrate → collectstatic → рестарт
+#              systemd-юнита (gunicorn), затем smoke-проверка /healthz/;
+#   frontend — сборка в CI и rsync dist/ в каталог раздачи nginx;
+#   bot      — опционально, включается переменной репозитория DEPLOY_BOT=true.
+#
+# Разовая настройка хоста, таблица переменных и секретов — docs/07-deploy.md.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+env:
+  DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+  DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+  DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
+  DEPLOY_DIR: ${{ vars.DEPLOY_DIR || '/srv/green-novo' }}
+  FRONTEND_DIR: ${{ vars.FRONTEND_DIR || '/var/www/green-novo' }}
+  SERVICE_NAME: ${{ vars.SERVICE_NAME || 'green-novo' }}
+  SERVICE_PORT: ${{ vars.SERVICE_PORT || '8000' }}
+  BOT_SERVICE_NAME: ${{ vars.BOT_SERVICE_NAME || 'green-novo-bot' }}
+
+jobs:
+  backend:
+    name: "Backend: миграции + рестарт"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить переменные деплоя
+        if: ${{ vars.DEPLOY_HOST == '' || vars.DEPLOY_USER == '' }}
+        run: |
+          echo "::error::Задайте переменные репозитория DEPLOY_HOST и DEPLOY_USER (Settings → Variables → Actions)"
+          exit 1
+
+      - name: Настроить SSH-ключ
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Обновить код, применить миграции, перезапустить сервис
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<EOF
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          git pull --ff-only origin main
+          [ -f backend/.venv/bin/pip ] || python3 -m venv backend/.venv
+          backend/.venv/bin/pip install -q -r backend/requirements/prod.txt
+          cd backend
+          # .env в корне монорепозитория: DJANGO_SECRET_KEY, DJANGO_ALLOWED_HOSTS,
+          # CORS_ALLOWED_ORIGINS, SERVICE_TOKEN. set -x запрещён — не логировать секреты.
+          set -a; . ../.env; set +a
+          export DJANGO_SETTINGS_MODULE=config.settings.prod
+          backend/.venv/bin/python manage.py migrate --noinput
+          backend/.venv/bin/python manage.py collectstatic --noinput --clear
+          sudo -n systemctl restart "$SERVICE_NAME"
+          for i in \$(seq 1 10); do
+            curl -fsS "http://127.0.0.1:$SERVICE_PORT/healthz/" >/dev/null 2>&1 && { echo "healthz ok"; exit 0; }
+            sleep 2
+          done
+          echo "healthz не отвечает после рестарта" >&2
+          exit 1
+          EOF
+
+  frontend:
+    name: "Frontend: сборка"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: frontend/dist/
+
+  deploy-frontend:
+    name: "Frontend: rsync на хост"
+    needs: frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Проверить переменные деплоя
+        if: ${{ vars.DEPLOY_HOST == '' || vars.DEPLOY_USER == '' }}
+        run: |
+          echo "::error::Задайте переменные репозитория DEPLOY_HOST и DEPLOY_USER (Settings → Variables → Actions)"
+          exit 1
+
+      - name: Настроить SSH-ключ
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-dist
+          path: dist/
+
+      - name: Раздать статику в каталог nginx
+        run: |
+          rsync -az --delete \
+            -e "ssh -i ~/.ssh/deploy_key -p $DEPLOY_PORT" \
+            dist/ "$DEPLOY_USER@$DEPLOY_HOST:$FRONTEND_DIR/"
+
+  bot:
+    name: "Bot Max: рестарт"
+    # Включается переменной репозитория DEPLOY_BOT=true; до настройки бота на
+    # хосте просто не выполняется.
+    if: ${{ vars.DEPLOY_BOT == 'true' }}
+    needs: backend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Настроить SSH-ключ
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "${{ secrets.DEPLOY_SSH_KEY }}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$DEPLOY_PORT" -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Обновить код и перезапустить бота
+        run: |
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<EOF
+          set -euo pipefail
+          cd "$DEPLOY_DIR"
+          git pull --ff-only origin main
+          [ -f services/assistant-bot/.venv/bin/pip ] || python3 -m venv services/assistant-bot/.venv
+          services/assistant-bot/.venv/bin/pip install -q -r services/assistant-bot/requirements.txt
+          sudo -n systemctl restart "$BOT_SERVICE_NAME"
+          EOF

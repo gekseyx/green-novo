@@ -1,0 +1,3 @@
+-r base.txt
+# Продакшен-сервер (config.settings.prod): WSGI-сервер для systemd-юнита.
+gunicorn>=23.0
