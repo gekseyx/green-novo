@@ -58,6 +58,9 @@ jobs:
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<EOF
           set -euo pipefail
           cd "$DEPLOY_DIR"
+          # каталог может принадлежать пользователю сервиса, а деплой идёт под
+          # DEPLOY_USER — git-2.35.2+ требует safe.directory для чужих репо
+          git config --global --add safe.directory "$DEPLOY_DIR"
           git pull --ff-only origin main
           [ -f backend/.venv/bin/pip ] || python3 -m venv backend/.venv
           backend/.venv/bin/pip install -q -r backend/requirements/prod.txt
@@ -149,6 +152,9 @@ jobs:
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" "$DEPLOY_USER@$DEPLOY_HOST" bash -s <<EOF
           set -euo pipefail
           cd "$DEPLOY_DIR"
+          # каталог может принадлежать пользователю сервиса, а деплой идёт под
+          # DEPLOY_USER — git-2.35.2+ требует safe.directory для чужих репо
+          git config --global --add safe.directory "$DEPLOY_DIR"
           git pull --ff-only origin main
           [ -f services/assistant-bot/.venv/bin/pip ] || python3 -m venv services/assistant-bot/.venv
           services/assistant-bot/.venv/bin/pip install -q -r services/assistant-bot/requirements.txt
