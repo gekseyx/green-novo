@@ -31,6 +31,8 @@ env:
   FRONTEND_DIR: ${{ vars.FRONTEND_DIR || '/var/www/green-novo' }}
   SERVICE_NAME: ${{ vars.SERVICE_NAME || 'green-novo' }}
   SERVICE_PORT: ${{ vars.SERVICE_PORT || '8000' }}
+  DEPLOY_DOMAIN: ${{ vars.DEPLOY_DOMAIN || 'localhost' }}
+  DEPLOY_OWNER: ${{ vars.DEPLOY_OWNER || 'root' }}
   BOT_SERVICE_NAME: ${{ vars.BOT_SERVICE_NAME || 'green-novo-bot' }}
 
 jobs:
@@ -66,9 +68,12 @@ jobs:
           export DJANGO_SETTINGS_MODULE=config.settings.prod
           backend/.venv/bin/python manage.py migrate --noinput
           backend/.venv/bin/python manage.py collectstatic --noinput --clear
-          sudo -n systemctl restart "$SERVICE_NAME"
+          # root-деплой создаёт root-файлы, а сервис работает под DEPLOY_OWNER —
+          # вернуть владение (иначе gunicorn не сможет писать в SQLite)
+          chown -R "$DEPLOY_OWNER" "$DEPLOY_DIR"
+          sudo -n systemctl restart "$SERVICE_NAME" 2>/dev/null || systemctl restart "$SERVICE_NAME"
           for i in \$(seq 1 10); do
-            curl -fsS "http://127.0.0.1:$SERVICE_PORT/healthz/" >/dev/null 2>&1 && { echo "healthz ok"; exit 0; }
+            curl -fsS -H "Host: $DEPLOY_DOMAIN" "http://127.0.0.1:$SERVICE_PORT/healthz/" >/dev/null 2>&1 && { echo "healthz ok"; exit 0; }
             sleep 2
           done
           echo "healthz не отвечает после рестарта" >&2
