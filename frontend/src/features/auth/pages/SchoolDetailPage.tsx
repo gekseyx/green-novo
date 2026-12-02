@@ -166,11 +166,20 @@ export function SchoolDetailPage() {
         { text: "Отмена", role: "cancel" },
         {
           text: "Назначить",
-          handler: (data: Record<string, string>) =>
+          // В radio-алерте обработчик получает само значение выбранной
+          // кнопки (строку), а не объект {name: value} (см. getValues()
+          // ion-alert в @ionic/core).
+          handler: (chosen: unknown) => {
+            if (typeof chosen !== "string") {
+              void toast({ message: "Выберите учителя", duration: 2000, color: "medium" });
+              return false; // не закрывать алерт
+            }
             void run(
-              () => updateSchool(id!, { responsible_teacher_id: Number(data.responsible) }),
+              () => updateSchool(id!, { responsible_teacher_id: Number(chosen) }),
               "Ответственный назначен",
-            ),
+            );
+            return true;
+          },
         },
       ],
     });
@@ -236,7 +245,13 @@ export function SchoolDetailPage() {
     void confirm({
       header: `Ответственный за «${schoolClass.name}»`,
       inputs: [
-        { type: "radio" as const, label: "Без ответственного", value: "0" },
+        // Отмечено текущее состояние: без учителя — «Без ответственного»
+        {
+          type: "radio" as const,
+          label: "Без ответственного",
+          value: "0",
+          checked: !schoolClass.teacher,
+        },
         ...approved.map((t) => ({
           type: "radio" as const,
           label: `${t.name ?? t.username} (${t.username})`,
@@ -248,14 +263,23 @@ export function SchoolDetailPage() {
         { text: "Отмена", role: "cancel" },
         {
           text: "Сохранить",
-          handler: (data: Record<string, string>) =>
+          // В radio-алерте обработчик получает само значение выбранной
+          // кнопки (строку), а не объект {name: value} (см. getValues()
+          // ion-alert в @ionic/core).
+          handler: (chosen: unknown) => {
+            if (typeof chosen !== "string") {
+              void toast({ message: "Выберите вариант", duration: 2000, color: "medium" });
+              return false; // не закрывать алерт
+            }
             void run(
               () =>
                 updateClass(schoolClass.id, {
-                  teacher_id: data.class_teacher === "0" ? null : Number(data.class_teacher),
+                  teacher_id: chosen === "0" ? null : Number(chosen),
                 }),
               "Ответственный за класс обновлён",
-            ),
+            );
+            return true;
+          },
         },
       ],
     });
