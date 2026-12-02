@@ -72,7 +72,7 @@ export function LoginPage() {
           </form>
 
           <p className="mt-6 mb-0 text-center text-xs text-(--ion-color-medium)">
-            Демо: S0001 / demo1234
+            Демо: S0001 / demo1234 · T0001 / demo1234
           </p>
         </div>
       </IonContent>

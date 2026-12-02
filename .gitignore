@@ -48,6 +48,7 @@ node_modules/
 
 # Сборка Vite и кэши инструментов
 dist/
+frontend-dist/
 dist-ssr/
 .vite/
 *.tsbuildinfo
