@@ -312,6 +312,12 @@ class TeacherRejectView(TeacherModerationMixin, APIView):
 # --- Школы и классы/группы ---
 
 
+def _display_name(user: User) -> str | None:
+    """ФИО для отображения: «Фамилия Имя» или None, если не заполнено."""
+    name = f"{user.last_name} {user.first_name}".strip()
+    return name or None
+
+
 def _responsible_repr(school: School) -> dict | None:
     profile = school.responsible_teacher
     if profile is None:
@@ -431,7 +437,7 @@ class SchoolDetailView(APIView):
                     {
                         "user_id": m.teacher.user_id,
                         "username": m.teacher.user.username,
-                        "name": user_repr(m.teacher.user),
+                        "name": _display_name(m.teacher.user),
                         "moderation_status": m.teacher.user.moderation_status,
                         "is_responsible": school.responsible_teacher_id == m.teacher_id,
                     }

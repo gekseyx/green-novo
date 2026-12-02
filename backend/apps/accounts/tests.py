@@ -557,7 +557,9 @@ class SchoolsApiTests(APITestCase):
         School.objects.filter(pk=self.school1.pk).update(
             responsible_teacher=self.responsible.teacher_profile
         )
-        self.plain = make_teacher("T0002", school=self.school1)
+        self.plain = make_teacher(
+            "T0002", school=self.school1, first_name="Пётр", last_name="Петров"
+        )
         approve(self.plain, self.admin)
         self.class_7a = SchoolClass.objects.create(
             school=self.school1, name="7А", teacher=self.plain
@@ -628,6 +630,12 @@ class SchoolsApiTests(APITestCase):
         self.assertEqual([c["name"] for c in data["classes"]], ["7А"])
         self.assertTrue(data["classes"][0]["can_invite"])  # свой класс
         self.assertTrue(data["teachers"])  # список учителей виден (только чтение)
+        # name учителя — строка ФИО для отображения, не объект
+        teachers = {t["username"]: t["name"] for t in data["teachers"]}
+        self.assertEqual(teachers["T0002"], "Петров Пётр")
+        self.assertTrue(
+            all(n is None or isinstance(n, str) for n in teachers.values())
+        )
 
     def test_responsible_sees_all_classes_and_can_edit(self):
         SchoolClass.objects.create(school=self.school1, name="7Б", teacher=self.responsible)
