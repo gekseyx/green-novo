@@ -2,16 +2,35 @@
 
 export type UserRole = "admin" | "teacher" | "student";
 
-export interface ResponsibleTeacher {
+/** Статус модерации учителя (см. docs/05-data-model.md). */
+export type ModerationStatus = "pending" | "approved" | "rejected";
+
+/** Краткое представление пользователя во вложенных полях API. */
+export interface UserRef {
+  user_id: number;
   username: string;
   name: string | null;
 }
 
-/** Контекст роли: школа/класс/ответственный (см. раздел «Профиль»). */
+/** Класс/группа школьника со школой и учителем класса. */
+export interface StudentClassRef {
+  id: string;
+  name: string;
+  school: { id: string; name: string };
+  teacher: UserRef | null;
+}
+
+/** Школа учителя с признаком «ответственный». */
+export interface TeacherSchoolRef {
+  id: string;
+  name: string;
+  is_responsible: boolean;
+}
+
+/** Контекст роли (разделы «Профиль», «Школы»). */
 export interface UserProfile {
-  school: string | null;
-  school_class: string | null;
-  responsible: ResponsibleTeacher | null;
+  classes: StudentClassRef[];
+  schools: TeacherSchoolRef[];
 }
 
 export interface User {
@@ -78,4 +97,86 @@ export interface StudentRegistrationResult {
   username: string;
   class_name: string;
   school_name: string;
+}
+
+/** Решение модерации по учителю (кто, когда, почему). */
+export interface TeacherDecision {
+  outcome: "approved" | "rejected";
+  at: string;
+  by: UserRef | null;
+  reason?: string | null;
+}
+
+/** Учитель в разделах «Преподаватели» и в карточке школы. */
+export interface TeacherListItem {
+  id: number;
+  username: string;
+  first_name: string;
+  last_name: string;
+  email: string | null;
+  moderation_status: ModerationStatus;
+  email_verified: boolean;
+  date_joined: string;
+  schools: { id: string; name: string }[];
+  classes: { id: string; name: string; school: string }[];
+  decision: TeacherDecision | null;
+  can_moderate: boolean;
+}
+
+/** Школа в списке раздела «Школы». */
+export interface SchoolListItem {
+  id: string;
+  name: string;
+  responsible: UserRef | null;
+  teachers_count: number;
+  classes_count: number;
+  can_edit: boolean;
+}
+
+/** Школа в публичном справочнике (выбор при регистрации учителя). */
+export interface SchoolDirectoryItem {
+  id: string;
+  name: string;
+}
+
+export interface SchoolTeacherItem {
+  user_id: number;
+  username: string;
+  name: string | null;
+  moderation_status: ModerationStatus;
+  is_responsible: boolean;
+}
+
+export interface SchoolClassItem {
+  id: string;
+  name: string;
+  teacher: UserRef | null;
+  can_edit: boolean;
+  can_invite: boolean;
+}
+
+/** Карточка школы (раздел «Школы»). */
+export interface SchoolDetail {
+  id: string;
+  name: string;
+  responsible: UserRef | null;
+  can_edit: boolean;
+  can_manage_responsible: boolean;
+  teachers: SchoolTeacherItem[];
+  classes: SchoolClassItem[];
+}
+
+/** Результат подключения ученика к классу по ссылке. */
+export interface JoinClassResult {
+  status: "joined" | "already";
+  class_id: string;
+  class_name: string;
+  school_name: string;
+}
+
+/** Результат заявки учителя. */
+export interface TeacherRegistrationResult {
+  username: string;
+  school_name: string;
+  moderation_status: ModerationStatus;
 }

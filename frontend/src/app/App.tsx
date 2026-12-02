@@ -9,13 +9,17 @@ import {
   setupIonicReact,
 } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
-import { bookOutline, leafOutline, personOutline, waterOutline } from "ionicons/icons";
+import { bookOutline, leafOutline, peopleOutline, personOutline, schoolOutline, waterOutline } from "ionicons/icons";
 import { useEffect } from "react";
 import { Navigate, Route } from "react-router-dom";
 
 import { LoginPage } from "../features/auth/pages/LoginPage";
-import { StudentInvitePage } from "../features/auth/pages/StudentInvitePage";
+import { SchoolDetailPage } from "../features/auth/pages/SchoolDetailPage";
+import { SchoolsPage } from "../features/auth/pages/SchoolsPage";
 import { StudentRegisterPage } from "../features/auth/pages/StudentRegisterPage";
+import { TeacherDetailPage } from "../features/auth/pages/TeacherDetailPage";
+import { TeacherRegisterPage } from "../features/auth/pages/TeacherRegisterPage";
+import { TeachersPage } from "../features/auth/pages/TeachersPage";
 import { DiaryPage } from "../features/diary/pages/DiaryPage";
 import { PlantsPage } from "../features/plants/pages/PlantsPage";
 import { ProfilePage } from "../features/profile/pages/ProfilePage";
@@ -28,29 +32,26 @@ import { ProtectedRoute } from "./ProtectedRoute";
 setupIonicReact({ mode: "md" });
 
 /**
- * Карта маршрутов + нижние табы (mobile-shell).
- * Модуль подключается: Route внутри IonTabs + IonTabButton. Изменения — PR к владельцу платформы.
+ * Каркасы маршрутов + нижние табы (mobile-shell). Разделы «Преподаватели» и
+ * «Школы» видны только администраторам и учителям (табы по роли).
+ * Изменения — PR к владельцу платформы.
  */
 export function App() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
+  const user = useAuthStore((state) => state.user);
   useEffect(() => {
     void bootstrap();
   }, [bootstrap]);
+
+  const isStaff = user?.role === "teacher" || user?.role === "admin";
 
   return (
     <IonApp>
       <IonReactRouter>
         <IonRouterOutlet>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/register/teacher" element={<TeacherRegisterPage />} />
           <Route path="/register/student/:classId" element={<StudentRegisterPage />} />
-          <Route
-            path="/students/invite"
-            element={
-              <ProtectedRoute>
-                <StudentInvitePage />
-              </ProtectedRoute>
-            }
-          />
           <Route
             path="*"
             element={
@@ -60,6 +61,10 @@ export function App() {
                     <Route path="/plants" element={<PlantsPage />} />
                     <Route path="/watering" element={<WateringPage />} />
                     <Route path="/diary" element={<DiaryPage />} />
+                    <Route path="/teachers" element={<TeachersPage />} />
+                    <Route path="/teachers/:id" element={<TeacherDetailPage />} />
+                    <Route path="/schools" element={<SchoolsPage />} />
+                    <Route path="/schools/:id" element={<SchoolDetailPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/" element={<Navigate to="/plants" replace />} />
                   </IonRouterOutlet>
@@ -77,6 +82,18 @@ export function App() {
                       <IonIcon aria-hidden="true" icon={bookOutline} />
                       <IonLabel>Дневник</IonLabel>
                     </IonTabButton>
+                    {isStaff && (
+                      <IonTabButton tab="teachers" href="/teachers">
+                        <IonIcon aria-hidden="true" icon={peopleOutline} />
+                        <IonLabel>Учителя</IonLabel>
+                      </IonTabButton>
+                    )}
+                    {isStaff && (
+                      <IonTabButton tab="schools" href="/schools">
+                        <IonIcon aria-hidden="true" icon={schoolOutline} />
+                        <IonLabel>Школы</IonLabel>
+                      </IonTabButton>
+                    )}
                     <IonTabButton tab="profile" href="/profile">
                       <IonIcon aria-hidden="true" icon={personOutline} />
                       <IonLabel>Профиль</IonLabel>

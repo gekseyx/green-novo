@@ -8,22 +8,26 @@ import {
   IonSpinner,
 } from "@ionic/react";
 import { useState, type FormEvent } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 
 import { BrandMark } from "../../../shared/components/BrandMark";
 import { useAuthStore } from "../../../shared/stores/auth";
 
-/** Экран входа. Регистрация появится вместе с расширением блока auth. */
+/** Экран входа. Регистрация учителя — /register/teacher, ученики входят по коду. */
 export function LoginPage() {
   const login = useAuthStore((state) => state.login);
   const status = useAuthStore((state) => state.status);
+
+  const [searchParams] = useSearchParams();
+  const next = searchParams.get("next");
+  const target = next && next.startsWith("/") ? next : "/plants";
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (status === "authed") return <Navigate to="/plants" replace />;
+  if (status === "authed") return <Navigate to={target} replace />;
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -31,8 +35,10 @@ export function LoginPage() {
     setError(null);
     try {
       await login(username, password);
-    } catch {
-      setError("Неверный логин или пароль");
+    } catch (err) {
+      // Учителю без утверждения сервер отвечает понятным detail (401)
+      const detail = (err as { response?: { data?: { detail?: string } } }).response?.data?.detail;
+      setError(detail ?? "Неверный логин или пароль");
     } finally {
       setBusy(false);
     }
@@ -70,6 +76,10 @@ export function LoginPage() {
               {busy ? <IonSpinner name="dots" /> : "Войти"}
             </IonButton>
           </form>
+
+          <IonButton expand="block" fill="clear" color="medium" routerLink="/register/teacher">
+            Заявка учителя
+          </IonButton>
 
           <p className="mt-6 mb-0 text-center text-xs text-(--ion-color-medium)">
             Демо: S0001 / demo1234 · T0001 / demo1234
