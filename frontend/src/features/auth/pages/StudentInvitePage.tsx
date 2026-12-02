@@ -6,8 +6,6 @@ import {
   IonHeader,
   IonIcon,
   IonInput,
-  IonItem,
-  IonList,
   IonNote,
   IonPage,
   IonSelect,
@@ -110,48 +108,46 @@ export function StudentInvitePage() {
         )}
         {classes && (
           <>
-            <IonList inset>
-              <IonItem>
-                <IonSelect
-                  label="Класс"
-                  labelPlacement="stacked"
-                  fill="outline"
-                  placeholder="Выберите класс"
-                  value={selectedId}
-                  onIonChange={(event) => setSelectedId(event.detail.value)}
-                >
-                  {classes.map((c: TeacherClass) => (
-                    <IonSelectOption key={c.id} value={c.id}>
-                      {c.name} ({c.school_name})
-                    </IonSelectOption>
-                  ))}
-                </IonSelect>
-              </IonItem>
-            </IonList>
+            {/* fill="outline" не поддерживается внутри ion-item (лэйбл обрезается
+                overflow:hidden у item) — контролы standalone, как на форме входа */}
+            <div className="ion-padding">
+              <IonSelect
+                label="Класс"
+                labelPlacement="stacked"
+                fill="outline"
+                placeholder="Выберите класс"
+                value={selectedId}
+                onIonChange={(event) => setSelectedId(event.detail.value)}
+              >
+                {classes.map((c: TeacherClass) => (
+                  <IonSelectOption key={c.id} value={c.id}>
+                    {c.name} ({c.school_name})
+                  </IonSelectOption>
+                ))}
+              </IonSelect>
+            </div>
 
             {selected && (
               <>
-                <IonList inset>
-                  <IonItem>
-                    <IonInput
-                      label="Ссылка для учеников"
-                      labelPlacement="stacked"
-                      fill="outline"
-                      readonly
-                      value={link}
+                <div className="ion-padding">
+                  <IonInput
+                    label="Ссылка для учеников"
+                    labelPlacement="stacked"
+                    fill="outline"
+                    readonly
+                    value={link}
+                  >
+                    <IonButton
+                      aria-label="Скопировать ссылку"
+                      fill="clear"
+                      color="medium"
+                      slot="end"
+                      onClick={copyLink}
                     >
-                      <IonButton
-                        aria-label="Скопировать ссылку"
-                        fill="clear"
-                        color="medium"
-                        slot="end"
-                        onClick={copyLink}
-                      >
-                        <IonIcon aria-hidden="true" slot="icon-only" icon={copyOutline} />
-                      </IonButton>
-                    </IonInput>
-                  </IonItem>
-                </IonList>
+                      <IonIcon aria-hidden="true" slot="icon-only" icon={copyOutline} />
+                    </IonButton>
+                  </IonInput>
+                </div>
 
                 <div className="qr-card">
                   {qr ? (
