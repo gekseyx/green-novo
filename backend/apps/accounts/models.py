@@ -24,10 +24,12 @@ class User(AbstractUser):
     (см. generate_username):
       - A0000 — администратор: координирует все школы; создаётся только
         администратором через админ-панель Django;
-      - T0000 — учитель: работает в одной школе, отвечает за классы;
-        регистрация с верификацией email и подтверждением администратором
-        либо ответственным учителем его школы (School.responsible_teacher);
-      - S0000 — школьник: привязан к классу при создании, модерации не требует.
+      - T0000 — учитель: работает в нескольких школах (SchoolMembership),
+        отвечает за классы; решение по учётной записи принимает администратор
+        либо ответственный учитель школы, за которой учитель закреплён
+        (School.responsible_teacher); до утверждения вход в платформу закрыт;
+      - S0000 — школьник: привязан к классам/группам (ClassMembership),
+        модерации не требует.
 
     Вход — по username или по email (apps/accounts/backends.py). Email
     хранится у учителей и администраторов, у школьников NULL. Неавторизованный
@@ -42,20 +44,39 @@ class User(AbstractUser):
     ROLE_PREFIXES = {Role.ADMIN: "A", Role.TEACHER: "T", Role.STUDENT: "S"}
     CODE_DIGITS = 4
 
+    class ModerationStatus(models.TextChoices):
+        """Вычисляется по approved_at / rejected_at (см. moderation_status)."""
+
+        PENDING = "pending", "На согласовании"
+        APPROVED = "approved", "Утверждён"
+        REJECTED = "rejected", "Отклонён"
+
     role = models.CharField("Роль", max_length=20, choices=Role.choices, default=Role.STUDENT)
     # У школьников email нет (NULL); NULL-значения не нарушают уникальность.
     # Менеджер UserManager сохраняет отсутствие email как NULL.
     email = models.EmailField("Email", unique=True, null=True, blank=True)
     email_verified_at = models.DateTimeField("Email подтверждён", null=True, blank=True)
-    approved_at = models.DateTimeField("Подтверждён модератором", null=True, blank=True)
+    # Модерация учителей: решение одно — либо утверждён, либо отклонён
+    # (ограничение moderation_decision_exclusive).
+    approved_at = models.DateTimeField("Утверждён модератором", null=True, blank=True)
     approved_by = models.ForeignKey(
         "self",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
         related_name="approved_users",
-        verbose_name="Кем подтверждён",
+        verbose_name="Кем утверждён",
     )
+    rejected_at = models.DateTimeField("Отклонён модератором", null=True, blank=True)
+    rejected_by = models.ForeignKey(
+        "self",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="rejected_users",
+        verbose_name="Кем отклонён",
+    )
+    rejection_reason = models.CharField("Причина отказа", max_length=500, blank=True)
     archived_at = models.DateTimeField("Заархивировано", null=True, blank=True)
 
     objects = UserManager()
@@ -65,6 +86,11 @@ class User(AbstractUser):
             models.CheckConstraint(
                 condition=Q(username__regex=r"^[ATS][0-9]{4}$"),
                 name="username_category_code_format",
+            ),
+            # Решение модерации одно: утверждён и отклонён одновременно быть не может.
+            models.CheckConstraint(
+                condition=Q(approved_at__isnull=True) | Q(rejected_at__isnull=True),
+                name="moderation_decision_exclusive",
             ),
         ]
         verbose_name = "Пользователь"
@@ -107,6 +133,20 @@ class User(AbstractUser):
         return self.approved_at is not None
 
     @property
+    def is_rejected(self) -> bool:
+        return self.rejected_at is not None
+
+    @property
+    def moderation_status(self) -> str:
+        return (
+            self.ModerationStatus.APPROVED
+            if self.is_approved
+            else self.ModerationStatus.REJECTED
+            if self.is_rejected
+            else self.ModerationStatus.PENDING
+        )
+
+    @property
     def is_archived(self) -> bool:
         return self.archived_at is not None
 
@@ -116,34 +156,67 @@ class User(AbstractUser):
 
     def approve(self, approver: "User") -> None:
         """
-        Подтверждение учётной записи учителя (шаг модерации).
+        Утверждение учётной записи учителя (шаг модерации).
 
-        Подтвердить может:
-          - администратор (координирует все школы);
-          - учитель, ответственный за школу (School.responsible_teacher),
-            в которой работает верифицируемый учитель.
+        Решение может принять администратор либо учитель, ответственный
+        за школу (School.responsible_teacher), за которой закреплён
+        утверждаемый. Утверждение отклонённого снимает запись об отклонении
+        (пересмотр решения).
         """
-        self._validate_approver(approver)
+        self._validate_moderator(approver)
         self.approved_at = timezone.now()
         self.approved_by = approver
-        self.save(update_fields=["approved_at", "approved_by"])
+        self.rejected_at = None
+        self.rejected_by = None
+        self.rejection_reason = ""
+        self.save(
+            update_fields=[
+                "approved_at", "approved_by", "rejected_at", "rejected_by", "rejection_reason",
+            ]
+        )
 
-    def _validate_approver(self, approver: "User") -> None:
+    def reject(self, moderator: "User", reason: str = "") -> None:
+        """
+        Отклонение учётной записи учителя (шаг модерации).
+
+        Права модератора — как в approve(). Отклонить можно только учителя
+        без решения: для отзыва доступа утверждённой учётной записи служит
+        архив (archive()).
+        """
+        self._validate_moderator(moderator)
+        if self.is_approved:
+            raise ValidationError(
+                "Учётная запись уже утверждена; для отзыва доступа перенесите её в архив."
+            )
+        self.rejected_at = timezone.now()
+        self.rejected_by = moderator
+        self.rejection_reason = reason.strip()
+        self.save(update_fields=["rejected_at", "rejected_by", "rejection_reason"])
+
+    def _validate_moderator(self, moderator: "User") -> None:
         candidate_profile = TeacherProfile.objects.filter(user=self).first()
         if candidate_profile is None:
             raise ValidationError("Модерация применима только к учётным записям учителей.")
-        if approver.pk == self.pk:
-            raise ValidationError("Нельзя подтвердить собственную учётную запись.")
-        if approver.role == self.Role.ADMIN:
+        if moderator.pk == self.pk:
+            raise ValidationError("Нельзя изменить статус собственной учётной записи.")
+        if moderator.role == self.Role.ADMIN:
             return
-        approver_profile = TeacherProfile.objects.filter(user=approver).first()
-        is_responsible_of_same_school = approver_profile is not None and School.objects.filter(
-            responsible_teacher=approver_profile, pk=candidate_profile.school_id
-        ).exists()
-        if not is_responsible_of_same_school:
+        moderator_profile = TeacherProfile.objects.filter(user=moderator).first()
+        candidate_schools = SchoolMembership.objects.filter(
+            teacher=candidate_profile, archived_at__isnull=True
+        ).values_list("school_id", flat=True)
+        is_responsible_of_candidate_school = (
+            moderator.role == self.Role.TEACHER
+            and moderator.is_approved
+            and moderator_profile is not None
+            and School.objects.filter(
+                responsible_teacher=moderator_profile, pk__in=candidate_schools
+            ).exists()
+        )
+        if not is_responsible_of_candidate_school:
             raise ValidationError(
-                "Подтвердить учётную запись может администратор "
-                "или ответственный учитель той же школы."
+                "Решение по учителю может принять администратор или ответственный "
+                "учитель школы, за которой учитель закреплён."
             )
 
     def archive(self) -> None:
@@ -161,20 +234,21 @@ class User(AbstractUser):
 
 class School(UUIDModel):
     """
-    Школа. Создаётся и ведётся администратором (он координирует все школы).
+    Школа. Создаётся администратором (он координирует все школы); название
+    и классы меняют администратор и ответственный учитель школы.
 
-    Ответственный учитель школы указывается в карточке школы отдельной
-    связью 1-1 на профиль учителя (TeacherProfile): у школы ровно один
-    ответственный, а профиль может отвечать максимум за одну школу.
+    Ответственный учитель указывается в карточке школы отдельной связью
+    с профилем учителя (TeacherProfile): у школы не более одного
+    ответственного, учитель может быть ответственным в нескольких школах.
     """
 
     name = models.CharField("Название", max_length=200, unique=True)
-    responsible_teacher = models.OneToOneField(
+    responsible_teacher = models.ForeignKey(
         "TeacherProfile",
         null=True,
         blank=True,
         on_delete=models.SET_NULL,
-        related_name="responsible_school",
+        related_name="responsible_schools",
         verbose_name="Ответственный учитель",
     )
 
@@ -187,22 +261,28 @@ class School(UUIDModel):
         return self.name
 
     def clean(self) -> None:
-        # Ответственный учитель должен работать в этой школе.
+        # Ответственный учитель должен быть закреплён за этой школой и утверждён.
         if self.responsible_teacher_id and self.pk:
-            if self.responsible_teacher.school_id != self.pk:
+            attached = SchoolMembership.objects.filter(
+                teacher_id=self.responsible_teacher_id, school_id=self.pk, archived_at__isnull=True
+            ).exists()
+            if not attached:
                 raise ValidationError(
-                    {"responsible_teacher": "Учитель работает в другой школе."}
+                    {"responsible_teacher": "Учитель не закреплён за этой школой."}
+                )
+            if self.responsible_teacher.user.role != User.Role.TEACHER or not (
+                self.responsible_teacher.user.is_approved
+            ):
+                raise ValidationError(
+                    {"responsible_teacher": "Учитель ещё не утверждён модератором."}
                 )
 
 
 class TeacherProfile(UUIDModel):
-    """Профиль учителя: ровно одна школа на учителя, отвечает за классы."""
+    """Профиль учителя: метка роли; школы учителя — в SchoolMembership."""
 
     user = models.OneToOneField(
         User, on_delete=models.CASCADE, related_name="teacher_profile", verbose_name="Пользователь"
-    )
-    school = models.ForeignKey(
-        School, on_delete=models.PROTECT, related_name="teachers", verbose_name="Школа"
     )
 
     class Meta:
@@ -210,15 +290,45 @@ class TeacherProfile(UUIDModel):
         verbose_name_plural = "Профили учителей"
 
     def __str__(self) -> str:
-        return f"{self.user} — {self.school}"
+        return str(self.user)
+
+
+class SchoolMembership(UUIDModel):
+    """
+    Закрепление учителя за школой. Важные данные: открепление — архив
+    записи (archive()), а не удаление.
+    """
+
+    teacher = models.ForeignKey(
+        TeacherProfile,
+        on_delete=models.PROTECT,
+        related_name="school_memberships",
+        verbose_name="Учитель",
+    )
+    school = models.ForeignKey(
+        School,
+        on_delete=models.PROTECT,
+        related_name="teacher_memberships",
+        verbose_name="Школа",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["teacher", "school"], name="uniq_teacher_per_school"),
+        ]
+        verbose_name = "Закрепление учителя за школой"
+        verbose_name_plural = "Закрепления учителей за школами"
+
+    def __str__(self) -> str:
+        return f"{self.teacher} — {self.school}"
 
 
 class SchoolClass(UUIDModel):
     """
-    Класс в школе. Учителя выбирают/добавляют классы на своей странице;
-    за классом закреплён ответственный учитель (у учителя — несколько классов).
+    Класс или группа в школе. За классом закреплён ответственный учитель
+    (у учителя — несколько классов).
 
-    QR-ссылка регистрации учеников строится от UUID класса (unguessable).
+    QR-ссылка приглашения учеников строится от UUID класса (unguessable).
     """
 
     school = models.ForeignKey(
@@ -235,8 +345,14 @@ class SchoolClass(UUIDModel):
     name = models.CharField("Название", max_length=50)  # например «7А»
 
     class Meta:
+        # Имя уникально среди действующих классов школы: имя заархивированного
+        # класса можно использовать снова.
         constraints = [
-            models.UniqueConstraint(fields=["school", "name"], name="uniq_class_name_per_school"),
+            models.UniqueConstraint(
+                fields=["school", "name"],
+                condition=Q(archived_at__isnull=True),
+                name="uniq_class_name_per_school",
+            ),
         ]
         ordering = ["school__name", "name"]
         verbose_name = "Класс"
@@ -246,20 +362,24 @@ class SchoolClass(UUIDModel):
         return f"{self.school} — {self.name}"
 
     def clean(self) -> None:
-        # Учитель, закреплённый за классом, должен работать в школе класса.
-        # (Кросс-табличное правило: проверяется в формах/админке и API-слое.)
+        # Учитель, закреплённый за классом, должен быть закреплён за школой
+        # класса и утверждён. (Кросс-табличное правило: проверяется в формах,
+        # админке и API-слое.)
         if self.teacher_id and self.school_id:
             profile = getattr(self.teacher, "teacher_profile", None)
-            if profile and profile.school_id != self.school_id:
-                raise ValidationError({"teacher": "Учитель работает в другой школе."})
+            attached = profile is not None and SchoolMembership.objects.filter(
+                teacher=profile, school_id=self.school_id, archived_at__isnull=True
+            ).exists()
+            if not attached:
+                raise ValidationError({"teacher": "Учитель не закреплён за этой школой."})
+            if self.teacher.role != User.Role.TEACHER or not self.teacher.is_approved:
+                raise ValidationError({"teacher": "Учитель ещё не утверждён модератором."})
 
 
 class StudentProfile(UUIDModel):
     """
-    Профиль школьника: заранее привязан к конкретному классу, создаётся по
-    QR-ссылке класса, дополнительной модерации не требует. ФИО и прочие
-    персональные данные в системе не хранятся — учитель ведёт соответствие
-    «код -> ученик» вне платформы.
+    Профиль школьника: персональных данных нет — учитель ведёт соответствие
+    «код -> ученик» вне платформы. Классы/группы ученика — в ClassMembership.
 
     Идентификатор входа — username школьника вида S0000 (генерируется на
     User); код уникален глобально, поэтому вход работает по паре
@@ -269,22 +389,42 @@ class StudentProfile(UUIDModel):
     user = models.OneToOneField(
         User, on_delete=models.CASCADE, related_name="student_profile", verbose_name="Пользователь"
     )
-    # Школа денормализована из класса для быстрых проверок и выборок.
-    school = models.ForeignKey(
-        School, on_delete=models.PROTECT, related_name="students", verbose_name="Школа"
-    )
-    school_class = models.ForeignKey(
-        SchoolClass, on_delete=models.PROTECT, related_name="students", verbose_name="Класс"
-    )
 
     class Meta:
         verbose_name = "Профиль школьника"
         verbose_name_plural = "Профили школьников"
 
     def __str__(self) -> str:
-        return f"{self.user.username} ({self.school_class})"
+        return str(self.user)
 
-    def clean(self) -> None:
-        if self.school_id and self.school_class_id:
-            if self.school_class.school_id != self.school_id:
-                raise ValidationError({"school_class": "Класс принадлежит другой школе."})
+
+class ClassMembership(UUIDModel):
+    """
+    Привязка ученика к классу/группе. Важные данные: отключение от класса —
+    архив записи (archive()), а не удаление.
+    """
+
+    student = models.ForeignKey(
+        StudentProfile,
+        on_delete=models.PROTECT,
+        related_name="class_memberships",
+        verbose_name="Ученик",
+    )
+    school_class = models.ForeignKey(
+        SchoolClass,
+        on_delete=models.PROTECT,
+        related_name="memberships",
+        verbose_name="Класс",
+    )
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "school_class"], name="uniq_student_per_class"
+            ),
+        ]
+        verbose_name = "Привязка ученика к классу"
+        verbose_name_plural = "Привязки учеников к классам"
+
+    def __str__(self) -> str:
+        return f"{self.student} ({self.school_class})"

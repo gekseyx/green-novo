@@ -1,16 +1,24 @@
 from rest_framework import serializers
 
-from .models import SchoolClass, User
+from .models import ClassMembership, School, SchoolClass, User
+
+
+def user_repr(user: User | None) -> dict | None:
+    """Краткое представление пользователя для вложенных полей API."""
+    if user is None:
+        return None
+    name = f"{user.last_name} {user.first_name}".strip()
+    return {"user_id": user.pk, "username": user.username, "name": name or None}
 
 
 class UserSerializer(serializers.ModelSerializer):
     """
     Профиль пользователя. Поля расширяются вместе с моделью User.
 
-    profile — контекст роли для раздела «Профиль» приложения:
-      school / school_class — школа и класс (класс только у школьника);
-      responsible — ответственный учитель: у школьника — учитель его класса,
-      у учителя — ответственный учитель его школы (School.responsible_teacher).
+    profile — контекст роли (разделы «Профиль», «Школы»):
+      classes — классы/группы школьника (школа и учитель класса прилагаются);
+      schools — школы учителя с признаком «ответственный»;
+      у администратора оба списка пустые.
     """
 
     role_display = serializers.CharField(source="get_role_display", read_only=True)
@@ -30,28 +38,49 @@ class UserSerializer(serializers.ModelSerializer):
     def get_profile(self, obj: User) -> dict:
         student_profile = getattr(obj, "student_profile", None)
         if student_profile is not None:
+            memberships = (
+                ClassMembership.objects.filter(
+                    student=student_profile, archived_at__isnull=True
+                )
+                .select_related("school_class__school", "school_class__teacher")
+                .order_by("school_class__school__name", "school_class__name")
+            )
             return {
-                "school": student_profile.school.name,
-                "school_class": student_profile.school_class.name,
-                "responsible": self._teacher_repr(student_profile.school_class.teacher),
+                "classes": [
+                    {
+                        "id": str(m.school_class_id),
+                        "name": m.school_class.name,
+                        "school": {
+                            "id": str(m.school_class.school_id),
+                            "name": m.school_class.school.name,
+                        },
+                        "teacher": user_repr(m.school_class.teacher),
+                    }
+                    for m in memberships
+                ],
+                "schools": [],
             }
         teacher_profile = getattr(obj, "teacher_profile", None)
         if teacher_profile is not None:
-            responsible = teacher_profile.school.responsible_teacher
+            schools = School.objects.filter(
+                teacher_memberships__teacher=teacher_profile,
+                teacher_memberships__archived_at__isnull=True,
+                archived_at__isnull=True,
+            ).order_by("name")
+            responsible_ids = set(
+                School.objects.filter(
+                    responsible_teacher=teacher_profile, archived_at__isnull=True
+                ).values_list("id", flat=True)
+            )
             return {
-                "school": teacher_profile.school.name,
-                "school_class": None,
-                "responsible": self._teacher_repr(responsible.user if responsible else None),
+                "classes": [],
+                "schools": [
+                    {"id": str(s.id), "name": s.name, "is_responsible": s.id in responsible_ids}
+                    for s in schools
+                ],
             }
         # Администратор ни к школе, ни к классу не привязан.
-        return {"school": None, "school_class": None, "responsible": None}
-
-    @staticmethod
-    def _teacher_repr(user: User | None) -> dict | None:
-        if user is None:
-            return None
-        name = f"{user.last_name} {user.first_name}".strip()
-        return {"username": user.username, "name": name or None}
+        return {"classes": [], "schools": []}
 
 
 class TeacherClassSerializer(serializers.ModelSerializer):
@@ -86,6 +115,76 @@ class StudentRegistrationSerializer(serializers.Serializer):
             raise serializers.ValidationError("Класс не найден или заархивирован.")
         self.context["school_class"] = school_class
         return value
+
+
+class TeacherRegistrationSerializer(serializers.Serializer):
+    """
+    Заявка учителя (публичная форма): email, ФИО, пароль, школа.
+
+    Учётная запись создаётся «на согласовании»; решение — администратор или
+    ответственный учитель выбранной школы. Пароль дополнительно проверяется
+    стандартными валидаторами Django во view.
+    """
+
+    email = serializers.EmailField()
+    first_name = serializers.CharField(max_length=150)
+    last_name = serializers.CharField(max_length=150)
+    password = serializers.CharField(write_only=True, style={"input_type": "password"})
+    school_id = serializers.UUIDField()
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("Пользователь с таким email уже зарегистрирован.")
+        return value
+
+    def validate_school_id(self, value):
+        school = School.objects.filter(pk=value, archived_at__isnull=True).first()
+        if school is None:
+            raise serializers.ValidationError("Школа не найдена.")
+        self.context["school"] = school
+        return value
+
+
+class RejectReasonSerializer(serializers.Serializer):
+    """Причина отклонения учителя (необязательная)."""
+
+    reason = serializers.CharField(required=False, default="", allow_blank=True, max_length=500)
+
+
+class SchoolCreateSerializer(serializers.Serializer):
+    """Создание школы (администратор)."""
+
+    name = serializers.CharField(max_length=200)
+
+
+class SchoolUpdateSerializer(serializers.Serializer):
+    """
+    Изменение школы: name — администратор и ответственный учитель школы;
+    responsible_teacher_id (id пользователя) — только администратор.
+    """
+
+    name = serializers.CharField(required=False, max_length=200)
+    responsible_teacher_id = serializers.IntegerField(required=False, min_value=1)
+
+
+class ClassCreateSerializer(serializers.Serializer):
+    """Создание класса/группы в школе."""
+
+    name = serializers.CharField(max_length=50)
+    teacher_id = serializers.IntegerField(required=False, min_value=1)
+
+
+class ClassUpdateSerializer(serializers.Serializer):
+    """Изменение класса/группы: название и ответственный учитель (null — снять)."""
+
+    name = serializers.CharField(required=False, max_length=50)
+    teacher_id = serializers.IntegerField(required=False, allow_null=True, min_value=1)
+
+
+class JoinClassSerializer(serializers.Serializer):
+    """Подключение авторизованного ученика к классу по ссылке."""
+
+    class_id = serializers.UUIDField()
 
 
 class BotLinkCodeSerializer(serializers.Serializer):

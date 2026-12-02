@@ -1,17 +1,26 @@
 from django.core.management.base import BaseCommand
 from django.utils import timezone
 
-from apps.accounts.models import School, SchoolClass, StudentProfile, TeacherProfile, User
+from apps.accounts.models import (
+    ClassMembership,
+    School,
+    SchoolClass,
+    SchoolMembership,
+    StudentProfile,
+    TeacherProfile,
+    User,
+)
 
 DEMO_PASSWORD = "demo1234"
 
 
 class Command(BaseCommand):
     help = (
-        "Создаёт демо-данные платформы: администратора, школу, ответственного "
-        "учителя, класс и ученика. Идемпотентно. Админ: A0001/demo1234, "
-        "ученик: S0001/demo1234 (вход по коду), учитель: T0001 или "
-        "teacher@demo.local / demo1234 (вход по username или email)."
+        "Создаёт демо-данные платформы: администратора, школу, учителя, класс, "
+        "ученика и учителя «на согласовании». Идемпотентно. Админ: A0001, "
+        "ученик: S0001 (вход по коду), учитель: T0001 или teacher@demo.local "
+        "(вход по username или email), все с паролем demo1234. T0002 — заявка "
+        "на согласовании (вход закрыт до утверждения)."
     )
 
     def handle(self, *args, **options):
@@ -38,7 +47,8 @@ class Command(BaseCommand):
         teacher.save()
 
         school, _ = School.objects.get_or_create(name="Демо-школа")
-        profile, _ = TeacherProfile.objects.get_or_create(user=teacher, defaults={"school": school})
+        profile, _ = TeacherProfile.objects.get_or_create(user=teacher)
+        SchoolMembership.objects.get_or_create(teacher=profile, school=school)
         if school.responsible_teacher_id is None:
             school.responsible_teacher = profile
             school.save(update_fields=["responsible_teacher"])
@@ -54,13 +64,36 @@ class Command(BaseCommand):
         if created:
             student.set_password(DEMO_PASSWORD)
             student.save()
-        StudentProfile.objects.get_or_create(
-            user=student, defaults={"school": school, "school_class": school_class}
+        student_profile, _ = StudentProfile.objects.get_or_create(user=student)
+        ClassMembership.objects.get_or_create(
+            student=student_profile, school_class=school_class
         )
+
+        # Заявка учителя «на согласовании»: видно в разделе «Преподаватели»,
+        # вход закрыт до утверждения.
+        pending, created = User.objects.get_or_create(
+            username="T0002",
+            defaults={
+                "role": User.Role.TEACHER,
+                "email": "newteacher@demo.local",
+                "first_name": "Новый",
+                "last_name": "Учитель",
+            },
+        )
+        if created:
+            pending.set_password(DEMO_PASSWORD)
+            pending.save()
+        pending_profile, _ = TeacherProfile.objects.get_or_create(user=pending)
+        SchoolMembership.objects.get_or_create(teacher=pending_profile, school=school)
 
         self.stdout.write(self.style.SUCCESS("Демо-данные готовы."))
         self.stdout.write(self.style.SUCCESS(f"  Админ:   A0001 / {DEMO_PASSWORD}"))
         self.stdout.write(self.style.SUCCESS(f"  Ученик:  S0001 / {DEMO_PASSWORD} (класс 7А)"))
         self.stdout.write(
             self.style.SUCCESS(f"  Учитель: T0001 или teacher@demo.local / {DEMO_PASSWORD}")
+        )
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"  Заявка:  T0002 / {DEMO_PASSWORD} (на согласовании, вход закрыт)"
+            )
         )
