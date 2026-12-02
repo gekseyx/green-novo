@@ -1,6 +1,7 @@
 import re
 
 from django.core.exceptions import ValidationError
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
@@ -8,6 +9,20 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from .models import School, SchoolClass, StudentProfile, TeacherProfile, User
+
+
+class CreateDemoDataTests(TestCase):
+    def test_creates_admin_and_is_idempotent(self):
+        """Seed создаёт тестового админа A0001/demo1234 и не падает на повторе."""
+        call_command("create_demo_data")
+        call_command("create_demo_data")
+
+        admin = User.objects.get(username="A0001")
+        self.assertEqual(admin.role, User.Role.ADMIN)
+        self.assertTrue(admin.check_password("demo1234"))
+        self.assertTrue(self.client.login(username="A0001", password="demo1234"))
+        # Идемпотентность: админ в единственном экземпляре
+        self.assertEqual(User.objects.filter(username="A0001").count(), 1)
 
 
 class UserModelTests(TestCase):

@@ -8,12 +8,21 @@ DEMO_PASSWORD = "demo1234"
 
 class Command(BaseCommand):
     help = (
-        "Создаёт демо-данные платформы: школу, ответственного учителя, класс и "
-        "ученика. Идемпотентно. Ученик: S0001/demo1234 (вход по коду), "
-        "учитель: T0001 или teacher@demo.local / demo1234 (вход по username или email)."
+        "Создаёт демо-данные платформы: администратора, школу, ответственного "
+        "учителя, класс и ученика. Идемпотентно. Админ: A0001/demo1234, "
+        "ученик: S0001/demo1234 (вход по коду), учитель: T0001 или "
+        "teacher@demo.local / demo1234 (вход по username или email)."
     )
 
     def handle(self, *args, **options):
+        admin, created = User.objects.get_or_create(
+            username="A0001",
+            defaults={"role": User.Role.ADMIN},
+        )
+        if created:
+            admin.set_password(DEMO_PASSWORD)
+            admin.save()
+
         teacher = User.objects.filter(username="T0001").first()
         if teacher is None:
             teacher = User.objects.create_user(
@@ -50,6 +59,7 @@ class Command(BaseCommand):
         )
 
         self.stdout.write(self.style.SUCCESS("Демо-данные готовы."))
+        self.stdout.write(self.style.SUCCESS(f"  Админ:   A0001 / {DEMO_PASSWORD}"))
         self.stdout.write(self.style.SUCCESS(f"  Ученик:  S0001 / {DEMO_PASSWORD} (класс 7А)"))
         self.stdout.write(
             self.style.SUCCESS(f"  Учитель: T0001 или teacher@demo.local / {DEMO_PASSWORD}")
