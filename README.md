@@ -49,7 +49,8 @@ npm run dev                              # http://localhost:5173
 ```
 
 - API: http://localhost:8000/api/v1/
-- Swagger: http://localhost:8000/api/docs/
+- Swagger UI: http://localhost:8000/api/docs/ (прод: https://green.ano-cst.ru/api/docs/)
+- OpenAPI-схема: http://localhost:8000/api/schema/ (прод: https://green.ano-cst.ru/api/schema/)
 - Демо: ученик `S0001` / `demo1234`, учитель `T0001` (или `teacher@demo.local`) / `demo1234`
 
 Настройки окружения — через `cp .env.example .env` (значения по умолчанию подходят для локальной разработки).

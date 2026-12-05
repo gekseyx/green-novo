@@ -6,7 +6,14 @@
 Authorization: Bearer <access_token>
 ```
 
-Живая документация: http://localhost:8000/api/docs/ (OpenAPI: http://localhost:8000/api/schema/).
+Живая документация (публичная, без входа):
+
+| Маршрут | Что это | Локально | Прод |
+|---|---|---|---|
+| `/api/docs/` | Swagger UI | http://localhost:8000/api/docs/ | https://green.ano-cst.ru/api/docs/ |
+| `/api/schema/` | OpenAPI-схема (YAML) | http://localhost:8000/api/schema/ | https://green.ano-cst.ru/api/schema/ |
+
+Схема генерируется автоматически из кода (drf-spectacular). В Swagger UI кнопка **Authorize** принимает `access_token` — защищённые эндпоинты можно вызывать прямо из страницы.
 
 ## Общие соглашения
 
