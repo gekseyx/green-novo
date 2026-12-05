@@ -2,14 +2,14 @@
 # Замените @owner и @team-* на реальные GitHub-ники (или команды-организации).
 
 # --- Владелец платформы: общая инфраструктура и блок авторизации ---
-*                                     @owner
-/backend/config/                      @owner
-/backend/core/                        @owner
-/backend/apps/accounts/               @owner
-/frontend/src/app/                    @owner
-/frontend/src/shared/                 @owner
-/frontend/src/features/auth/          @owner
-/.github/                             @owner
+*                                     @bogomolov
+/backend/config/                      @bogomolov
+/backend/core/                        @bogomolov
+/backend/apps/accounts/               @bogomolov
+/frontend/src/app/                    @bogomolov
+/frontend/src/shared/                 @bogomolov
+/frontend/src/features/auth/          @bogomolov
+/.github/                             @bogomolov
 
 # --- Команда 1: паспортизация растений ---
 /backend/apps/plants/                 @team-plants
@@ -27,4 +27,4 @@
 /docs/diary/                          @team-diary
 
 # --- Команда 4: ИИ-ассистент (бот Max) ---
-/services/assistant-bot/              @team-bot
+/services/assistant-bot/              @bogomolov
