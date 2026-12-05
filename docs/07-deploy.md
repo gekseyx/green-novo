@@ -93,6 +93,8 @@ HTTPS — `certbot --nginx -d <домен>`; `SECURE_PROXY_SSL_HEADER` в `confi
 
 После настройки хоста достаточно пуша в `main` (или запустить workflow вручную): venv создаётся workflow-ом, миграции и сборка применяются автоматически. БД SQLite живёт в `backend/db.sqlite3` — бэкап копированием (см. [04-dev-setup.md](04-dev-setup.md)).
 
+Живая документация API на стенде: Swagger UI — `https://<домен>/api/docs/`, OpenAPI-схема — `https://<домен>/api/schema/` (действующий стенд: https://green.ano-cst.ru/api/docs/). Отдельная настройка nginx не нужна: оба маршрута покрыты общим `location /api/`.
+
 ## Типичные проблемы
 
 - **`Permission denied (publickey)`** — секрет `DEPLOY_SSH_KEY` не соответствует `authorized_keys` пользователя.

@@ -51,7 +51,8 @@ uvicorn app.main:app --reload --port 8080   # http://localhost:8080
 | Стиль backend | `ruff check . && ruff format --check .` в `backend/` |
 | Тесты backend | `python manage.py test` |
 | Сборка frontend | `npm run build` в `frontend/` |
-| Swagger API | http://localhost:8000/api/docs/ |
+| Swagger UI | http://localhost:8000/api/docs/ (прод: https://green.ano-cst.ru/api/docs/) |
+| OpenAPI-схема | http://localhost:8000/api/schema/ (прод: https://green.ano-cst.ru/api/schema/) |
 | Бэкап БД | скопировать файл `backend/db.sqlite3` |
 | Сброс данных разработки | удалить `backend/db.sqlite3`, затем `migrate` + demo-команды |
 
