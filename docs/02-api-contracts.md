@@ -46,9 +46,9 @@ Authorization: Bearer <access_token>
 | POST | `/api/v1/auth/classes/{id}/archive/` | Архивировать класс/группу |
 | POST | `/api/v1/auth/teacher-registration/` | Публичная заявка учителя (email, ФИО, пароль, школа) → «на согласовании» |
 | GET | `/api/v1/auth/teacher/classes/` | Классы утверждённого учителя для регистрации учеников |
-| GET | `/api/v1/auth/student-registration/class/{uuid}/` | Публичные данные класса из ссылки |
+| GET | `/api/v1/auth/student-registration/class/{invite_uuid}/` | Публичные данные класса из ссылки |
 | POST | `/api/v1/auth/student-registration/` | Создание учётной записи школьника (публичный) |
-| POST | `/api/v1/auth/student-registration/join/` | Подключение авторизованного ученика к классу `{class_id}` |
+| POST | `/api/v1/auth/student-registration/join/` | Подключение авторизованного ученика к классу `{invite_uuid}` |
 | POST | `/api/v1/auth/bot/link-code/` | Сгенерировать код привязки бота (TTL 10 мин) |
 
 **Модель данных блока** — [docs/05-data-model.md](05-data-model.md): роли (администратор / учитель / школьник), школы, классы/группы, закрепления учителей за школами (`SchoolMembership`), привязки учеников к классам (`ClassMembership`), модерация учителей. `username` всегда генерируется по схеме «буква категории + 4 цифры»: `A0000` (администратор), `T0000` (учитель), `S0000` (школьник). Вход — по `username` **или** по `email` (у школьников email нет).
@@ -59,11 +59,11 @@ Authorization: Bearer <access_token>
 
 **Школы и классы/группы (SC-02, SC-03).** Название школы и классы ведут администратор и ответственный учитель школы; ответственного назначает только администратор (из утверждённых учителей, закреплённых за школой). Учитель закрепляется за несколькими школами; открепление запрещено, пока он ответственный по школе или ответственный за её класс. Имя класса уникально среди действующих классов школы. Учитель без полномочий видит карточку своей школы только для чтения и только свои классы.
 
-**Приглашение учеников (SC-04, SC-05, SC-06).** Ссылка строится от UUID класса (unguessable): `/register/student/{class_id}/` — делится через Max или QR-код. Ученик по ссылке задаёт пароль:
+**Приглашение учеников (SC-04, SC-05, SC-06).** Ссылка строится от `invite_uuid` класса (unguessable; PK классов — int, поэтому негадуемый ключ хранится отдельным полем): `/register/student/{invite_uuid}/` — делится через Max или QR-код. Ученик по ссылке задаёт пароль:
 
 ```json
 POST /api/v1/auth/student-registration/
-{"class_id": "…uuid…", "password": "…"}
+{"invite_uuid": "…", "password": "…"}
 → 201 {"username": "S0002", "class_name": "7А", "school_name": "Школа №1"}
 ```
 
@@ -71,8 +71,8 @@ POST /api/v1/auth/student-registration/
 
 ```json
 POST /api/v1/auth/student-registration/join/
-{"class_id": "…uuid…"}
-→ 200 {"status": "joined", "class_id": "…", "class_name": "7А", "school_name": "Школа №1"}
+{"invite_uuid": "…"}
+→ 200 {"status": "joined", "invite_uuid": "…", "class_name": "7А", "school_name": "Школа №1"}
 ```
 
 `status: "already"` — ученик уже в классе; архивная привязка восстанавливается. Не-ученикам ссылка отвечает 403 «Ссылка предназначена для учеников».
@@ -105,14 +105,21 @@ POST /api/v1/auth/student-registration/join/
 
 Модель `Plant` **пока не создаётся** (решение владельца платформы): «Паспортизация» — отдельный блок, который разрабатывает команда 1. Каркас app создан и зарегистрирован; когда модель появится, `/api/v1/plants/` станет общим контрактом платформы, а `watering`, `diary` и бот получат FK на неё.
 
+**Контрактные обязательства (согласовано владельцем 07.12.2026)** — состав по [plants/02-data-model.md](plants/02-data-model.md):
+
+- на `Plant`: `id` (PK, **int**), `school`, вид (→ название), статус состояния (→ название/цвет), фенофаза (FK на справочник `ФЕНОФАЗА`, NULL), `дата_посадки`, `широта`/`долгота`, `soil_type`, `soil_moisture_target_percent`;
+- на справочнике видов (`ВИД_РАСТЕНИЯ`): норма полива — `интервал_полива_дней`, `время_полива` (нужды watering, SC-09);
+- поведение: архивация `Plant` → связанные расписания watering архивируются/блокируются (`on_delete=PROTECT`); заявки — единый словарь статусов `pending / approved / rejected`; замена растения — тип `ЗАЯВКИ` «замена растения» (собственного ReplacementRequest в diary нет).
+
 ## Полив (`apps/watering`) — каркас
 
 | Метод | Путь | Описание |
 |---|---|---|
 | GET/POST | `/api/v1/watering/schedules/` | Расписания полива |
 | GET/PATCH/DELETE | `/api/v1/watering/schedules/{id}/` | Расписание |
+| GET | `/api/v1/watering/logs/?plant=<id>` | Логи полива по растению (для diary и бота) |
 
-`WateringSchedule`: `interval_days` (int), `notes` (text). TODO(команда 2): FK на `plants.Plant`, пользовательское владение, интеграция с метео-API.
+`WateringSchedule`: `interval_days` (int), `norm_source` (FK на норму вида «Паспортизации», NULL = задан вручную), `notes` (text); `WateringLog` — факт полива. Модель: [watering/02-data-model.md](watering/02-data-model.md). Факт полива фиксируется **только** `WateringLog` — diary не дублирует его своими записями. TODO(команда 2): FK на `plants.Plant`, пользовательское владение, интеграция с метео-API.
 
 ## Дневник (`apps/diary`) — каркас
 
@@ -121,7 +128,7 @@ POST /api/v1/auth/student-registration/join/
 | GET/POST | `/api/v1/diary/entries/` | Записи наблюдений |
 | GET/PATCH/DELETE | `/api/v1/diary/entries/{id}/` | Запись |
 
-`DiaryEntry`: `text` (text). TODO(команда 3): FK на `plants.Plant`, фото, метрики роста.
+Схема модели — [diary/02-data-model.md](diary/02-data-model.md) (на согласовании): FK на `plants.Plant`, автор — `User`, фото (`DiaryPhoto`), метрики роста, фенофаза (FK на справочник «Паспортизации»); `has_problem` может инициировать изменение статуса растения и заявку. Заявок на замену в diary нет — замена через `ЗАЯВКУ` «Паспортизации». TODO(команда 3): реализация моделей и эндпоинтов по схеме.
 
 ## Бот ↔ Backend (сервисный токен)
 

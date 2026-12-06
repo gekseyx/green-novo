@@ -4,11 +4,21 @@
 
 ## Правила
 
-- Базовый класс — core.UUIDModel (uuid PK, created_at/updated_at, встроенный архив).
+- Базовый класс — каркас core: `created_at`/`updated_at`, встроенный архив. **PK и FK — `int`** (BigAutoField; решение владельца от 06.12.2026): нужна базовая модель каркаса с int PK вместо `core.UUIDModel` (uuid) — задача на core.
 - Важные данные — архивирование (archived_at, archive()/restore()), не удаление.
 - Ссылка на пользователя — только через settings.AUTH_USER_MODEL.
-- Ссылка на растение — через контрактную модель Plant команды Паспортизация.
+- Ссылка на растение — через контрактную модель Plant команды Паспортизация (внешняя сущность).
 - Изменения моделей watering — только этой командой; миграции коммитятся вместе с кодом.
+
+## Внешние сущности
+
+| Внешняя сущность | Модель платформы | Назначение |
+|---|---|---|
+| `PLANT` | `plants.Plant` — контракт «Паспортизации» (модель в коде не создана) | Карточка растения; ожидаемые контрактные поля — `soil_type`, `soil_moisture_target_percent`, `широта`/`долгота` (погодная адаптация) |
+| `ВИД_РАСТЕНИЯ` | справочник «Паспортизации» (контракт) | Норма полива вида: `интервал_полива_дней`, `время_полива` — источник расписания по SC-09 |
+| `USER` | `User` (accounts, реализовано) | Учётные записи платформы; `owner_id` и `watered_by_id` — FK на него |
+
+В диаграмме внешние сущности показаны без полей; ссылаться на поля `Plant` запрещено — только API-контракт.
 
 ## ER-диаграмма
 
@@ -17,22 +27,13 @@ erDiagram
     PLANT ||--o{ WATERING_SCHEDULE : plant_id
     USER ||--o{ WATERING_SCHEDULE : owner_id
     WATERING_SCHEDULE ||--o{ WATERING_LOG : schedule_id
-    USER o|--o{ WATERING_LOG : watered_by_id
+    USER ||--o{ WATERING_LOG : watered_by_id
     WATERING_SCHEDULE ||--o{ WATERING_SCHEDULE_ADJUSTMENT : schedule_id
 
-    PLANT {
-        uuid id PK
-        float soil_moisture_target_percent
-        string soil_type
-    }
-
-    USER {
-        int id PK
-    }
-
     WATERING_SCHEDULE {
-        uuid id PK
-        uuid plant_id FK
+        int id PK
+        int plant_id FK
+        int norm_source_id FK
         int owner_id FK
         int interval_days
         time preferred_watering_time
@@ -47,8 +48,8 @@ erDiagram
     }
 
     WATERING_LOG {
-        uuid id PK
-        uuid schedule_id FK
+        int id PK
+        int schedule_id FK
         int watered_by_id FK
         datetime watered_at
         float water_amount_liters
@@ -62,8 +63,8 @@ erDiagram
     }
 
     WATERING_SCHEDULE_ADJUSTMENT {
-        uuid id PK
-        uuid schedule_id FK
+        int id PK
+        int schedule_id FK
         string reason
         int adjustment_days
         datetime applied_at
@@ -73,18 +74,20 @@ erDiagram
         datetime updated_at
     }
 ```
+
 ## Реестр моделей
 
 | Модель | Назначение | Архив? | Контрактная? |
 |---|---|---|---|
-| WateringSchedule | расписание полива | да (наследует core.UUIDModel) | нет |
-| WateringLog | запись о выполненном поливе | да (наследует core.UUIDModel) | нет |
-| WateringScheduleAdjustment | история адаптаций к погоде | да (наследует core.UUIDModel) | нет |
+| WateringSchedule | расписание полива | да (наследует базовый класс каркаса) | нет |
+| WateringLog | запись о выполненном поливе | да (наследует базовый класс каркаса) | нет |
+| WateringScheduleAdjustment | история адаптаций к погоде | да (наследует базовый класс каркаса) | нет |
 
 ## Поля WateringSchedule
 
-- **id** (UUID, PK): уникальный идентификатор расписания (из core.UUIDModel)
-- **plant_id** (UUID, FK): ссылка на контрактную модель `Plant` (обязательно)
+- **id** (int, PK, автоинкремент): уникальный идентификатор расписания (из базового класса каркаса)
+- **plant_id** (int, FK): ссылка на контрактную модель `Plant` (обязательно)
+- **norm_source_id** (int, FK, optional): норма вида (`ВИД_РАСТЕНИЯ`, контракт «Паспортизации»), из которой взят интервал при создании по SC-09; NULL — интервал задан вручную
 - **owner_id** (FK to `settings.AUTH_USER_MODEL`): пользователь, создавший расписание (teacher или student)
 - **interval_days** (PositiveInteger): дни между поливами (по умолчанию 3)
 - **preferred_watering_time** (Time, optional): рекомендуемое время полива (для напоминаний)
@@ -93,15 +96,15 @@ erDiagram
 - **next_watering_date** (Date): дата следующего полива — **денормализованное поле, хранится для индексации и сортировки**, пересчитывается при: создании расписания, логировании полива, редактировании interval_days, адаптации к погоде (см. алгоритм ниже)
 - **weather_adjustment_enabled** (Boolean, default=False): включена ли автоадаптация к погоде
 - **sync_status** (CharField, default='synced'): статус синхронизации с сервером (`pending`, `synced`, `error`) для оффлайн-режима
-- **archived_at** (DateTime, optional): дата архивирования (soft-delete, из core.UUIDModel)
-- **created_at**, **updated_at**: метки времени (из core.UUIDModel)
+- **archived_at** (DateTime, optional): дата архивирования (soft-delete, из базового класса каркаса)
+- **created_at**, **updated_at**: метки времени (из базового класса каркаса)
 
 **Примечание:** поля `soil_type` и `soil_moisture_target_percent` находятся на контрактной модели `Plant` (команда 1). При редактировании расписания эти данные отображаются из `Plant` как read-only справочная информация через API.
 
 ## Поля WateringLog
 
-- **id** (UUID, PK): уникальный идентификатор лога (из core.UUIDModel)
-- **schedule_id** (UUID, FK): обязательная ссылка на расписание; полив растения без расписания сначала создаёт расписание по норме из справочника (SC-09)
+- **id** (int, PK, автоинкремент): уникальный идентификатор лога (из базового класса каркаса)
+- **schedule_id** (int, FK): обязательная ссылка на расписание; полив растения без расписания сначала создаёт расписание по норме из справочника (SC-09)
 - **watered_by_id** (FK to `settings.AUTH_USER_MODEL`): кто отметил полив (teacher или student)
 - **watered_at** (DateTime): когда был полив
 - **water_amount_liters** (Float, optional): количество воды в литрах (если датчик есть)
@@ -109,19 +112,19 @@ erDiagram
 - **status** (CharField): `normal | overdue | recovered` — вычисляется в момент создания лога на основе schedule.next_watering_date и истории (см. алгоритм в 04-internals.md); первый полив при автоматическом создании расписания получает `normal`
 - **scheduled_next_date** (Date, optional): **snapshot** значения schedule.next_watering_date на момент создания лога — необходимо для точного вычисления status, даже если расписание впоследствии отредактировано
 - **sync_status** (CharField, default='synced'): статус синхронизации с сервером для оффлайн-режима
-- **archived_at** (DateTime, optional) (из core.UUIDModel)
-- **created_at**, **updated_at**: метки времени (из core.UUIDModel)
+- **archived_at** (DateTime, optional) (из базового класса каркаса)
+- **created_at**, **updated_at**: метки времени (из базового класса каркаса)
 
 ## Поля WateringScheduleAdjustment
 
-- **id** (UUID, PK) (из core.UUIDModel)
-- **schedule_id** (UUID, FK): ссылка на расписание
+- **id** (int, PK, автоинкремент) (из базового класса каркаса)
+- **schedule_id** (int, FK): ссылка на расписание
 - **reason** (CharField): `rain_forecast | high_humidity | heat_wave | manual_override`
 - **adjustment_days** (Integer): на сколько дней сдвинули next_watering_date (может быть отрицательное для ускорения)
 - **applied_at** (DateTime): когда применили адаптацию
 - **reverted_at** (DateTime, optional): когда отменили адаптацию (если её позже отменили)
-- **archived_at** (DateTime, optional) (из core.UUIDModel)
-- **created_at**, **updated_at**: дата создания и обновления записи (из core.UUIDModel)
+- **archived_at** (DateTime, optional) (из базового класса каркаса)
+- **created_at**, **updated_at**: дата создания и обновления записи (из базового класса каркаса)
 
 **Примечание:** поле `adjusted_interval_days` удалено. Эффективный интервал вычисляется как `interval_days + adjustment_days`. Это упрощает логику и избегает дублирования.
 
@@ -148,7 +151,7 @@ erDiagram
 
 ### Первый полив растения без расписания (SC-09)
 
-1. Получить базовую норму вида из справочника и создать активное расписание с её интервалом и другими доступными параметрами. Время напоминания остаётся необязательным, если оно не задано в норме.
+1. Получить норму вида из контракта «Паспортизации» (`ВИД_РАСТЕНИЯ`: `интервал_полива_дней`, `время_полива`) и создать активное расписание с её интервалом и другими доступными параметрами, заполнив `norm_source_id`. Время напоминания остаётся необязательным, если оно не задано в норме.
 2. Создать `WateringLog` с обязательной ссылкой на это расписание и фактическим временем полива. Для первого полива `status = normal`, а `scheduled_next_date` не задана, поскольку ранее запланированной даты не было.
 3. Установить `last_watered_at` по записи и `next_watering_date` на дату полива плюс базовый интервал. Пользователь может затем отредактировать расписание.
 
@@ -178,8 +181,9 @@ erDiagram
 - **Plant FK обязателен** (не может быть null)
 - **Мягкое удаление (архивация)**: Так как важные данные не удаляются, архивация `Plant` (archived_at != null) должна каскадно переводить связанные расписания в архив или блокировать их редактирование, но **не удалять** их физически из БД. Физическое удаление (DELETE) запрещено на уровне БД (использовать `on_delete=models.PROTECT`).
 - **Ссылаться на поля Plant запрещено**; использовать только API контракт (plant_id и данные, полученные через endpoint)
-- **soil_type и soil_moisture_target_percent** должны быть на Plant (контракт команды 1)
+- **soil_type и soil_moisture_target_percent** должны быть на Plant (контракт команды 1; согласовано владельцем 07.12.2026)
+- **Норма полива вида** (`интервал_полива_дней`, `время_полива`) — на `ВИД_РАСТЕНИЯ` (контракт команды 1; согласовано 07.12.2026)
+- **Факт полива — только `WateringLog`**: дневник читает логи по API (`GET /api/v1/watering/logs/?plant=<id>`), своих записей полива не создаёт (решение по моделям diary от 07.12.2026)
 - **Одно активное расписание на растение** (валидация при создании)
 - **Архивированное расписание** (archived_at != null) не может быть отредактировано, но его логи сохраняются
 - **Изменения моделей watering** — только этой командой; миграции коммитятся вместе с кодом.
-
