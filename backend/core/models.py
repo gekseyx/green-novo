@@ -1,20 +1,23 @@
 """Базовые абстракции платформы. Владелец — владелец платформы, бизнес-логики здесь нет."""
-import uuid
-
 from django.db import models
 from django.utils import timezone
 
 
-class UUIDModel(models.Model):
+class BaseModel(models.Model):
     """
-    Базовая модель платформы: UUID-ключ, метки времени и архивирование.
+    Базовая модель платформы: целочисленный ключ (BigAutoField), метки
+    времени и архивирование.
+
+    PK — int по решению владельца от 06.12.2026 (в модулях все PK и FK — int;
+    docs/*/02-data-model.md). Негадуемые публичные ключи (например,
+    ссылка-приглашение класса) делаются отдельными UUID-полями, а не PK.
 
     Правило платформы (docs/03-team-workflow.md): важные данные не удаляются,
     а переносятся в архив. Относится ли сущность к важным, решает разработчик
-    модели; наследники UUIDModel считаются важными по умолчанию.
+    модели; наследники BaseModel считаются важными по умолчанию.
     """
 
-    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    id = models.BigAutoField(primary_key=True, verbose_name="ID")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создано")
     updated_at = models.DateTimeField(auto_now=True, verbose_name="Обновлено")
     archived_at = models.DateTimeField("Заархивировано", null=True, blank=True)

@@ -207,7 +207,7 @@ class UserModelTests(TestCase):
         self.assertTrue(user.is_active)
 
     def test_uuid_entity_archive_and_restore(self):
-        """Сущности на UUIDModel архивируются, а не удаляются."""
+        """Сущности на BaseModel архивируются, а не удаляются."""
         school = School.objects.create(name="Школа №1")
         self.assertFalse(school.is_archived)
 
@@ -897,7 +897,7 @@ class ClassesApiTests(APITestCase):
         self.assertTrue(school_class.is_archived)
         # Заархивированный класс больше не отдаётся публичной ссылкой
         response = self.client.get(
-            reverse("student_registration_class", args=[school_class.pk])
+            reverse("student_registration_class", args=[school_class.invite_uuid])
         )
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
@@ -929,7 +929,7 @@ class StudentJoinApiTests(APITestCase):
     def _join(self, school_class, user=None):
         return self.client.post(
             reverse("student_join"),
-            {"class_id": str(school_class.pk)},
+            {"invite_uuid": str(school_class.invite_uuid)},
             **self._auth(user or self.student),
         )
 
@@ -974,7 +974,7 @@ class StudentJoinApiTests(APITestCase):
     def test_join_unknown_or_archived_class(self):
         response = self.client.post(
             reverse("student_join"),
-            {"class_id": str(uuid.uuid4())},
+            {"invite_uuid": str(uuid.uuid4())},
             **self._auth(self.student),
         )
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
@@ -986,7 +986,7 @@ class StudentJoinApiTests(APITestCase):
 
     def test_join_requires_authentication(self):
         response = self.client.post(
-            reverse("student_join"), {"class_id": str(self.class_7b.pk)}
+            reverse("student_join"), {"invite_uuid": str(self.class_7b.invite_uuid)}
         )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
@@ -1062,7 +1062,7 @@ class StudentRegistrationApiTests(APITestCase):
         """Ученик регистрируется по ссылке класса и входит по коду и паролю."""
         response = self.client.post(
             reverse("student_registration"),
-            {"class_id": str(self.class_7a.pk), "password": "ученик-пароль-1"},
+            {"invite_uuid": str(self.class_7a.invite_uuid), "password": "ученик-пароль-1"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
@@ -1085,7 +1085,7 @@ class StudentRegistrationApiTests(APITestCase):
     def test_student_registration_unknown_class_rejected(self):
         response = self.client.post(
             reverse("student_registration"),
-            {"class_id": str(uuid.uuid4()), "password": "ученик-пароль-1"},
+            {"invite_uuid": str(uuid.uuid4()), "password": "ученик-пароль-1"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -1095,7 +1095,7 @@ class StudentRegistrationApiTests(APITestCase):
         self.class_7a.archive()
         response = self.client.post(
             reverse("student_registration"),
-            {"class_id": str(self.class_7a.pk), "password": "ученик-пароль-1"},
+            {"invite_uuid": str(self.class_7a.invite_uuid), "password": "ученик-пароль-1"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -1104,7 +1104,7 @@ class StudentRegistrationApiTests(APITestCase):
         """Пароль проверяется стандартными валидаторами Django (цифровой — слабый)."""
         response = self.client.post(
             reverse("student_registration"),
-            {"class_id": str(self.class_7a.pk), "password": "12345678"},
+            {"invite_uuid": str(self.class_7a.invite_uuid), "password": "12345678"},
             format="json",
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
@@ -1114,12 +1114,16 @@ class StudentRegistrationApiTests(APITestCase):
     def test_student_registration_class_info_public(self):
         """Публичные данные класса из ссылки доступны без авторизации."""
         response = self.client.get(
-            reverse("student_registration_class", args=[self.class_7a.pk])
+            reverse("student_registration_class", args=[self.class_7a.invite_uuid])
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(
             response.data,
-            {"class_id": str(self.class_7a.pk), "class_name": "7А", "school_name": "Школа №1"},
+            {
+                "invite_uuid": str(self.class_7a.invite_uuid),
+                "class_name": "7А",
+                "school_name": "Школа №1",
+            },
         )
 
         unknown = self.client.get(
@@ -1213,6 +1217,7 @@ class AuthApiTests(APITestCase):
                 "classes": [
                     {
                         "id": str(school_class.pk),
+                        "invite_uuid": str(school_class.invite_uuid),
                         "name": "7А",
                         "school": {"id": str(school.pk), "name": "Школа №1"},
                         "teacher": {
@@ -1223,6 +1228,7 @@ class AuthApiTests(APITestCase):
                     },
                     {
                         "id": str(other_class.pk),
+                        "invite_uuid": str(other_class.invite_uuid),
                         "name": "7Б",
                         "school": {"id": str(school.pk), "name": "Школа №1"},
                         "teacher": None,

@@ -42,30 +42,30 @@ urlpatterns = [
     # Раздел «Школы»: список, карточка, закрепление учителей, классы/группы
     path("schools/directory/", SchoolDirectoryView.as_view(), name="school_directory"),
     path("schools/", SchoolListCreateView.as_view(), name="schools"),
-    path("schools/<uuid:pk>/", SchoolDetailView.as_view(), name="school_detail"),
+    path("schools/<int:pk>/", SchoolDetailView.as_view(), name="school_detail"),
     path(
-        "schools/<uuid:school_id>/teachers/<int:teacher_id>/",
+        "schools/<int:school_id>/teachers/<int:teacher_id>/",
         SchoolTeacherView.as_view(),
         name="school_teacher",
     ),
     path(
-        "schools/<uuid:school_id>/classes/",
+        "schools/<int:school_id>/classes/",
         SchoolClassCreateView.as_view(),
         name="school_classes",
     ),
-    path("classes/<uuid:pk>/", ClassDetailView.as_view(), name="class_detail"),
-    path("classes/<uuid:pk>/archive/", ClassArchiveView.as_view(), name="class_archive"),
+    path("classes/<int:pk>/", ClassDetailView.as_view(), name="class_detail"),
+    path("classes/<int:pk>/archive/", ClassArchiveView.as_view(), name="class_archive"),
     # Регистрация учителя (публичная заявка на согласовании)
     path(
         "teacher-registration/",
         TeacherRegistrationView.as_view(),
         name="teacher_registration",
     ),
-    # Регистрация учеников: учитель получает ссылку от класса (UUID), ученик
-    # по ней создаёт учётную запись или подключается к классу
+    # Регистрация учеников: учитель получает ссылку от invite_uuid класса,
+    # ученик по ней создаёт учётную запись или подключается к классу
     path("teacher/classes/", TeacherClassesView.as_view(), name="teacher_classes"),
     path(
-        "student-registration/class/<uuid:class_id>/",
+        "student-registration/class/<uuid:invite_uuid>/",
         StudentRegistrationClassView.as_view(),
         name="student_registration_class",
     ),

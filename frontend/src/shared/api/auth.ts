@@ -33,7 +33,7 @@ export function logout(): void {
   tokens.clear();
 }
 
-// Регистрация учеников: ссылку строит учитель от UUID класса (unguessable),
+// Регистрация учеников: ссылку строит учитель от invite_uuid класса (unguessable),
 // публичные вызовы — через чистый axios без токена.
 
 export async function fetchTeacherClasses(): Promise<TeacherClass[]> {
@@ -41,28 +41,28 @@ export async function fetchTeacherClasses(): Promise<TeacherClass[]> {
   return data;
 }
 
-export async function fetchRegistrationClass(classId: string): Promise<StudentRegistrationClass> {
+export async function fetchRegistrationClass(inviteUuid: string): Promise<StudentRegistrationClass> {
   const { data } = await axios.get<StudentRegistrationClass>(
-    `/api/v1/auth/student-registration/class/${classId}/`,
+    `/api/v1/auth/student-registration/class/${inviteUuid}/`,
   );
   return data;
 }
 
 export async function registerStudent(
-  classId: string,
+  inviteUuid: string,
   password: string,
 ): Promise<StudentRegistrationResult> {
   const { data } = await axios.post<StudentRegistrationResult>(
     "/api/v1/auth/student-registration/",
-    { class_id: classId, password },
+    { invite_uuid: inviteUuid, password },
   );
   return data;
 }
 
 /** Подключение авторизованного ученика к классу по ссылке (SC-06). */
-export async function joinClass(classId: string): Promise<JoinClassResult> {
+export async function joinClass(inviteUuid: string): Promise<JoinClassResult> {
   const { data } = await api.post<JoinClassResult>("/auth/student-registration/join/", {
-    class_id: classId,
+    invite_uuid: inviteUuid,
   });
   return data;
 }

@@ -48,9 +48,9 @@ import {
 import type { SchoolClassItem, TeacherListItem } from "../../../shared/api/types";
 import { TEACHER_STATUS_LABEL, teacherName } from "./TeachersPage";
 
-function buildInviteLink(classId: string): string {
-  // Ссылка регистрации строится от UUID класса (unguessable), см. модель SchoolClass.
-  return `${window.location.origin}/register/student/${classId}`;
+function buildInviteLink(inviteUuid: string): string {
+  // Ссылка регистрации строится от invite_uuid класса (unguessable), см. модель SchoolClass.
+  return `${window.location.origin}/register/student/${inviteUuid}`;
 }
 
 /** Читаемое сообщение об ошибке API для тоста. */
@@ -89,7 +89,7 @@ export function SchoolDetailPage() {
       setQr(null);
       return;
     }
-    QRCode.toDataURL(buildInviteLink(inviteClass.id), { margin: 1, width: 240 })
+    QRCode.toDataURL(buildInviteLink(inviteClass.invite_uuid), { margin: 1, width: 240 })
       .then(setQr)
       .catch(() => setQr(null));
   }, [inviteClass]);
@@ -301,13 +301,13 @@ export function SchoolDetailPage() {
 
   const copyInvite = async () => {
     if (!inviteClass) return;
-    await navigator.clipboard.writeText(buildInviteLink(inviteClass.id));
+    await navigator.clipboard.writeText(buildInviteLink(inviteClass.invite_uuid));
     void toast({ message: "Ссылка скопирована", duration: 2000, color: "primary" });
   };
 
   const shareInvite = async () => {
     if (!inviteClass) return;
-    const link = buildInviteLink(inviteClass.id);
+    const link = buildInviteLink(inviteClass.invite_uuid);
     if (navigator.share) {
       try {
         await navigator.share({
@@ -510,7 +510,7 @@ export function SchoolDetailPage() {
                 labelPlacement="stacked"
                 fill="outline"
                 readonly
-                value={inviteClass ? buildInviteLink(inviteClass.id) : ""}
+                value={inviteClass ? buildInviteLink(inviteClass.invite_uuid) : ""}
               >
                 <IonButton
                   aria-label="Скопировать ссылку"

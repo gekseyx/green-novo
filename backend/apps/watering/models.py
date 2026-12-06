@@ -1,9 +1,9 @@
 from django.db import models
 
-from core.models import UUIDModel
+from core.models import BaseModel
 
 
-class WateringSchedule(UUIDModel):
+class WateringSchedule(BaseModel):
     """
     Расписание полива — каркас (владелец: команда 2).
 

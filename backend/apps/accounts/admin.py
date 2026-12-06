@@ -80,7 +80,7 @@ class SchoolAdmin(admin.ModelAdmin):
 
 @admin.register(SchoolClass)
 class SchoolClassAdmin(admin.ModelAdmin):
-    list_display = ("name", "school", "teacher", "created_at")
+    list_display = ("name", "school", "teacher", "invite_uuid", "created_at")
     list_filter = ["school"]
     search_fields = ["name", "teacher__username"]
     raw_id_fields = ["teacher"]
