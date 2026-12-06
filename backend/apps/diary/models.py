@@ -1,9 +1,9 @@
 from django.db import models
 
-from core.models import UUIDModel
+from core.models import BaseModel
 
 
-class DiaryEntry(UUIDModel):
+class DiaryEntry(BaseModel):
     """
     Запись дневника наблюдений — каркас (владелец: команда 3).
 

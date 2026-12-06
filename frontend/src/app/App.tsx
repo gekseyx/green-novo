@@ -51,7 +51,7 @@ export function App() {
         <IonRouterOutlet>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register/teacher" element={<TeacherRegisterPage />} />
-          <Route path="/register/student/:classId" element={<StudentRegisterPage />} />
+          <Route path="/register/student/:inviteUuid" element={<StudentRegisterPage />} />
           <Route
             path="*"
             element={

@@ -81,13 +81,14 @@ export interface Paginated<T> {
 /** Класс в форме регистрации учеников (учитель). */
 export interface TeacherClass {
   id: string;
+  invite_uuid: string;
   name: string;
   school_name: string;
 }
 
 /** Публичные данные класса из ссылки регистрации. */
 export interface StudentRegistrationClass {
-  class_id: string;
+  invite_uuid: string;
   class_name: string;
   school_name: string;
 }
@@ -149,6 +150,7 @@ export interface SchoolTeacherItem {
 
 export interface SchoolClassItem {
   id: string;
+  invite_uuid: string;
   name: string;
   teacher: UserRef | null;
   can_edit: boolean;
@@ -169,7 +171,7 @@ export interface SchoolDetail {
 /** Результат подключения ученика к классу по ссылке. */
 export interface JoinClassResult {
   status: "joined" | "already";
-  class_id: string;
+  invite_uuid: string;
   class_name: string;
   school_name: string;
 }

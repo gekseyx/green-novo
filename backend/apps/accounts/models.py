@@ -1,3 +1,5 @@
+import uuid
+
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import UserManager as DjangoUserManager
 from django.core.exceptions import ValidationError
@@ -5,7 +7,7 @@ from django.db import models
 from django.db.models import Q
 from django.utils import timezone
 
-from core.models import UUIDModel
+from core.models import BaseModel
 
 
 class UserManager(DjangoUserManager):
@@ -232,7 +234,7 @@ class User(AbstractUser):
         self.save(update_fields=["archived_at", "is_active"])
 
 
-class School(UUIDModel):
+class School(BaseModel):
     """
     Школа. Создаётся администратором (он координирует все школы); название
     и классы меняют администратор и ответственный учитель школы.
@@ -278,7 +280,7 @@ class School(UUIDModel):
                 )
 
 
-class TeacherProfile(UUIDModel):
+class TeacherProfile(BaseModel):
     """Профиль учителя: метка роли; школы учителя — в SchoolMembership."""
 
     user = models.OneToOneField(
@@ -293,7 +295,7 @@ class TeacherProfile(UUIDModel):
         return str(self.user)
 
 
-class SchoolMembership(UUIDModel):
+class SchoolMembership(BaseModel):
     """
     Закрепление учителя за школой. Важные данные: открепление — архив
     записи (archive()), а не удаление.
@@ -323,12 +325,14 @@ class SchoolMembership(UUIDModel):
         return f"{self.teacher} — {self.school}"
 
 
-class SchoolClass(UUIDModel):
+class SchoolClass(BaseModel):
     """
     Класс или группа в школе. За классом закреплён ответственный учитель
     (у учителя — несколько классов).
 
-    QR-ссылка приглашения учеников строится от UUID класса (unguessable).
+    QR-ссылка приглашения учеников строится от invite_uuid класса: при
+    целочисленном PK сам идентификатор негадуемым не является, поэтому
+    публичный ключ ссылки хранится отдельным полем (unguessable).
     """
 
     school = models.ForeignKey(
@@ -343,6 +347,9 @@ class SchoolClass(UUIDModel):
         verbose_name="Ответственный учитель",
     )
     name = models.CharField("Название", max_length=50)  # например «7А»
+    invite_uuid = models.UUIDField(
+        "Код приглашения", default=uuid.uuid4, unique=True, editable=False
+    )
 
     class Meta:
         # Имя уникально среди действующих классов школы: имя заархивированного
@@ -361,6 +368,11 @@ class SchoolClass(UUIDModel):
     def __str__(self) -> str:
         return f"{self.school} — {self.name}"
 
+    def regenerate_invite_uuid(self) -> None:
+        """Перевыпустить код приглашения (при компрометации ссылки)."""
+        self.invite_uuid = uuid.uuid4()
+        self.save(update_fields=["invite_uuid"])
+
     def clean(self) -> None:
         # Учитель, закреплённый за классом, должен быть закреплён за школой
         # класса и утверждён. (Кросс-табличное правило: проверяется в формах,
@@ -376,7 +388,7 @@ class SchoolClass(UUIDModel):
                 raise ValidationError({"teacher": "Учитель ещё не утверждён модератором."})
 
 
-class StudentProfile(UUIDModel):
+class StudentProfile(BaseModel):
     """
     Профиль школьника: персональных данных нет — учитель ведёт соответствие
     «код -> ученик» вне платформы. Классы/группы ученика — в ClassMembership.
@@ -398,7 +410,7 @@ class StudentProfile(UUIDModel):
         return str(self.user)
 
 
-class ClassMembership(UUIDModel):
+class ClassMembership(BaseModel):
     """
     Привязка ученика к классу/группе. Важные данные: отключение от класса —
     архив записи (archive()), а не удаление.

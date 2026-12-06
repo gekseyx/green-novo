@@ -30,7 +30,7 @@ import type { StudentRegistrationResult } from "../../../shared/api/types";
  * окно подтверждения подключения, остальным ролям — отказ.
  */
 export function StudentRegisterPage() {
-  const { classId } = useParams<{ classId: string }>();
+  const { inviteUuid } = useParams<{ inviteUuid: string }>();
   const router = useIonRouter();
   const [toast] = useIonToast();
   const status = useAuthStore((state) => state.status);
@@ -42,14 +42,14 @@ export function StudentRegisterPage() {
   const [result, setResult] = useState<StudentRegistrationResult | null>(null);
 
   const { data: schoolClass, isPending, isError } = useQuery({
-    queryKey: ["registration-class", classId],
-    queryFn: () => fetchRegistrationClass(classId!),
-    enabled: Boolean(classId),
+    queryKey: ["registration-class", inviteUuid],
+    queryFn: () => fetchRegistrationClass(inviteUuid!),
+    enabled: Boolean(inviteUuid),
     retry: false,
   });
 
   const joinMutation = useMutation({
-    mutationFn: () => joinClass(classId!),
+    mutationFn: () => joinClass(inviteUuid!),
     onSuccess: (joined) =>
       void toast({
         message:
@@ -68,14 +68,14 @@ export function StudentRegisterPage() {
     setBusy(true);
     setError(null);
     try {
-      setResult(await registerStudent(classId!, password));
+      setResult(await registerStudent(inviteUuid!, password));
     } catch (err) {
       const detail = (
-        err as { response?: { data?: { password?: string[]; detail?: string; class_id?: string[] } } }
+        err as { response?: { data?: { password?: string[]; detail?: string; invite_uuid?: string[] } } }
       ).response?.data;
       setError(
         detail?.password?.join(" ") ??
-          detail?.class_id?.join(" ") ??
+          detail?.invite_uuid?.join(" ") ??
           detail?.detail ??
           "Не удалось создать учётную запись",
       );

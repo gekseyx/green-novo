@@ -49,6 +49,7 @@ class UserSerializer(serializers.ModelSerializer):
                 "classes": [
                     {
                         "id": str(m.school_class_id),
+                        "invite_uuid": str(m.school_class.invite_uuid),
                         "name": m.school_class.name,
                         "school": {
                             "id": str(m.school_class.school_id),
@@ -90,25 +91,26 @@ class TeacherClassSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SchoolClass
-        fields = ["id", "name", "school_name"]
+        fields = ["id", "invite_uuid", "name", "school_name"]
 
 
 class StudentRegistrationSerializer(serializers.Serializer):
     """
     Регистрация школьника по ссылке класса (публичная форма).
 
-    class_id — UUID класса из ссылки; класс проверяется на существование
-    и на «не заархивирован». Пароль проверяется стандартными валидаторами
-    Django (AUTH_PASSWORD_VALIDATORS) во view.
+    invite_uuid — код приглашения класса из ссылки (SchoolClass.invite_uuid);
+    класс проверяется на существование и на «не заархивирован». Пароль
+    проверяется стандартными валидаторами Django (AUTH_PASSWORD_VALIDATORS)
+    во view.
     """
 
-    class_id = serializers.UUIDField()
+    invite_uuid = serializers.UUIDField()
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
 
-    def validate_class_id(self, value):
+    def validate_invite_uuid(self, value):
         school_class = (
             SchoolClass.objects.select_related("school")
-            .filter(pk=value, archived_at__isnull=True)
+            .filter(invite_uuid=value, archived_at__isnull=True)
             .first()
         )
         if school_class is None:
@@ -130,7 +132,7 @@ class TeacherRegistrationSerializer(serializers.Serializer):
     first_name = serializers.CharField(max_length=150)
     last_name = serializers.CharField(max_length=150)
     password = serializers.CharField(write_only=True, style={"input_type": "password"})
-    school_id = serializers.UUIDField()
+    school_id = serializers.IntegerField(min_value=1)
 
     def validate_email(self, value):
         if User.objects.filter(email__iexact=value).exists():
@@ -184,7 +186,7 @@ class ClassUpdateSerializer(serializers.Serializer):
 class JoinClassSerializer(serializers.Serializer):
     """Подключение авторизованного ученика к классу по ссылке."""
 
-    class_id = serializers.UUIDField()
+    invite_uuid = serializers.UUIDField()
 
 
 class BotLinkCodeSerializer(serializers.Serializer):

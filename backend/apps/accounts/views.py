@@ -446,6 +446,7 @@ class SchoolDetailView(APIView):
                 "classes": [
                     {
                         "id": str(c.id),
+                        "invite_uuid": str(c.invite_uuid),
                         "name": c.name,
                         "teacher": user_repr(c.teacher),
                         "can_edit": can_edit,
@@ -823,21 +824,24 @@ class TeacherClassesView(APIView):
 
 
 class StudentRegistrationClassView(APIView):
-    """GET /api/v1/auth/student-registration/class/{uuid}/ — публичные данные класса из ссылки."""
+    """
+    GET /api/v1/auth/student-registration/class/{invite_uuid}/ —
+    публичные данные класса из ссылки.
+    """
 
     permission_classes = []  # публичный: ученик ещё не авторизован
 
-    def get(self, request, class_id):
+    def get(self, request, invite_uuid):
         school_class = (
             SchoolClass.objects.select_related("school")
-            .filter(pk=class_id, archived_at__isnull=True)
+            .filter(invite_uuid=invite_uuid, archived_at__isnull=True)
             .first()
         )
         if school_class is None:
             return Response({"detail": "Ссылка недействительна."}, status=status.HTTP_404_NOT_FOUND)
         return Response(
             {
-                "class_id": str(school_class.pk),
+                "invite_uuid": str(school_class.invite_uuid),
                 "class_name": school_class.name,
                 "school_name": school_class.school.name,
             }
@@ -901,8 +905,8 @@ class StudentRegistrationView(APIView):
 class StudentJoinView(APIView):
     """
     POST /api/v1/auth/student-registration/join/ — подключение авторизованного
-    ученика к классу по ссылке ({class_id}). Ученик может состоять в нескольких
-    классах/группах; прежняя архивная привязка восстанавливается.
+    ученика к классу по ссылке ({invite_uuid}). Ученик может состоять в
+    нескольких классах/группах; прежняя архивная привязка восстанавливается.
     """
 
     permission_classes = [IsAuthenticated]
@@ -917,7 +921,10 @@ class StudentJoinView(APIView):
         serializer.is_valid(raise_exception=True)
         school_class = (
             SchoolClass.objects.select_related("school")
-            .filter(pk=serializer.validated_data["class_id"], archived_at__isnull=True)
+            .filter(
+                invite_uuid=serializer.validated_data["invite_uuid"],
+                archived_at__isnull=True,
+            )
             .first()
         )
         if school_class is None:
@@ -937,7 +944,7 @@ class StudentJoinView(APIView):
         return Response(
             {
                 "status": joined,
-                "class_id": str(school_class.pk),
+                "invite_uuid": str(school_class.invite_uuid),
                 "class_name": school_class.name,
                 "school_name": school_class.school.name,
             }
