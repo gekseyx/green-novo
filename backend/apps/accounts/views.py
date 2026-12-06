@@ -824,7 +824,10 @@ class TeacherClassesView(APIView):
 
 
 class StudentRegistrationClassView(APIView):
-    """GET /api/v1/auth/student-registration/class/{invite_uuid}/ — публичные данные класса из ссылки."""
+    """
+    GET /api/v1/auth/student-registration/class/{invite_uuid}/ —
+    публичные данные класса из ссылки.
+    """
 
     permission_classes = []  # публичный: ученик ещё не авторизован
 
