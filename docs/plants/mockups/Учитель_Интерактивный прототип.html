@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Эко-паспорт — Учитель</title>
+<style>
+:root{
+  --primary:#198754; --secondary:#0d6efd; --tertiary:#6f42c1;
+  --success:#20c997; --warning:#fd7e14; --danger:#dc3545;
+  --light:#f8f9fa; --medium:#adb5bd; --dark:#212529;
+  --bg:#f4f6f8; --card:#fff; --line:#dee2e6; --text:#212529;
+  --muted:#6c757d; --chip:#e9ecef;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text)}
+.wrap{max-width:1600px;margin:0 auto;padding:0 16px 80px}
+.top{background:var(--card);border-bottom:1px solid var(--line);padding:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.05);position:sticky;top:0;z-index:50}
+.top .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-bottom:0}
+.top h1{margin:0;font-size:20px}
+.top p{margin:4px 0 0;color:var(--muted);font-size:12px}
+.zoom{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg)}
+.zoom b{color:var(--text);min-width:44px;text-align:right}
+.zoom button{font:inherit;font-size:12px;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 9px;transition:.2s}
+.zoom button:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+h2.mod{margin:34px 0 8px;font-size:19px;border-bottom:2px solid var(--text);padding-bottom:6px}
+h3.scr{margin:22px 0 4px;font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:22px;align-items:start}
+.phone{margin:0 auto;max-width:360px;width:100%;background:var(--card);border:2px solid var(--dark);border-radius:26px;height:780px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column;position:relative}
+.phone .bar,.phone .body,.phone .tabs{zoom:var(--ui-zoom,1)}
+.phone .body{flex:1;overflow-y:auto}
+.bar{background:var(--card);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;position:sticky;top:0;z-index:5}
+.bar .back{font-size:18px;color:var(--muted);cursor:pointer;background:none;border:none;padding:0 4px;text-decoration:none;}
+.bar .back:hover{color:var(--text)}
+.barbtn{margin-left:auto;color:var(--primary);text-decoration:none;border:1px solid var(--primary);border-radius:14px;padding:2px 10px;font-size:12px;font-weight:600;cursor:pointer;background:none}
+.barbtn:hover{background:var(--primary);color:#fff}
+.body{padding:12px 14px 18px}
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--card)}
+.tabs a{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 2px;color:var(--muted);text-decoration:none;border-top:2px solid transparent;cursor:pointer}
+.tabs a.on{color:var(--primary);border-top-color:var(--primary)}
+.tabs a svg{width:22px;height:22px}
+.fld{margin:10px 0}
+.fld label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:600}
+.inp,.sel{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;background:var(--light);width:100%;font-family:inherit}
+.inp:focus{outline:2px solid var(--primary);border-color:transparent}
+.sel{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);cursor:pointer}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:6px 12px;font-size:12px;margin:3px 4px 0 0;cursor:pointer;border:1px solid transparent;user-select:none}
+.chip.sel{background:var(--primary);color:#fff}
+.btn{display:block;width:100%;text-align:center;border-radius:10px;padding:12px;font-size:13.5px;font-weight:600;margin-top:10px;cursor:pointer;border:1px solid transparent;font-family:inherit}
+.btn.pri{background:var(--primary);color:#fff}
+.btn.pri:hover{background:#146c43}
+.btn.ghost{border-color:var(--line);color:var(--text);background:var(--card)}
+.btn.ghost:hover{background:var(--light)}
+.btn.dis{background:var(--chip);color:var(--muted);cursor:not-allowed}
+.btn.danger{background:var(--danger);color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 2px;border-bottom:1px solid var(--line);font-size:13px;gap:10px;cursor:pointer}
+.row:hover{background:#fafbfc}
+.row small{color:var(--muted);font-size:11px;display:block;margin-top:2px}
+.row .b{text-align:right;flex:0 0 auto}
+.badge{display:inline-block;border-radius:6px;padding:3px 8px;font-size:10px;background:var(--chip);font-weight:600;white-space:nowrap}
+.badge.d{background:rgba(220,53,69,.1);color:var(--danger);border:1px solid rgba(220,53,69,.3)}
+.badge.o{background:rgba(253,126,20,.1);color:var(--warning);border:1px solid rgba(253,126,20,.3)}
+.badge.g{background:rgba(25,135,84,.1);color:var(--primary);border:1px solid rgba(25,135,84,.3)}
+.ph{background:var(--light);border:1px dashed var(--line);border-radius:10px;height:110px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;flex-direction:column;gap:6px;cursor:pointer}
+.ph:hover{border-color:var(--primary);background:#f1f8f5}
+.ph.tall{height:150px}
+.thumb{width:60px;height:60px;border-radius:8px;background:linear-gradient(135deg,#e9ecef,#dee2e6);border:1px solid var(--line);flex:0 0 auto;position:relative;display:flex;align-items:flex-end;justify-content:center;font-size:9px;color:var(--muted);padding-bottom:3px;overflow:hidden;cursor:pointer}
+.flex{display:flex;gap:10px;align-items:center}
+.notice{border-left:3px solid var(--secondary);background:rgba(13,110,253,.05);border-radius:0 8px 8px 0;padding:10px 12px;font-size:12px;margin:12px 0;line-height:1.45}
+.notice.danger{border-left-color:var(--danger);background:rgba(220,53,69,.06)}
+.notice.ok{border-left-color:var(--primary);background:rgba(25,135,84,.07)}
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:8px 0;background:var(--light)}
+.seg button{flex:1;text-align:center;padding:9px;font-size:12px;border:none;background:none;color:var(--muted);cursor:pointer;font-family:inherit}
+.seg button.on{background:var(--primary);color:#fff;font-weight:600}
+.grid2{display:flex;gap:8px;margin-top:8px}
+.grid2>*{flex:1}
+.hint{font-size:11px;color:var(--muted);line-height:1.45;margin-top:6px}
+.big{font-size:20px;font-weight:700;text-align:center;margin:12px 0;color:var(--dark)}
+.counter{text-align:center;color:var(--muted);font-size:12px;margin-top:10px;font-weight:600}
+.user{display:flex;align-items:center;gap:12px;padding:8px 0 12px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.ava{width:42px;height:42px;border-radius:50%;background:var(--secondary);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:600;flex:0 0 auto}
+.uname{font-size:14px;font-weight:600}
+.usub{font-size:11px;color:var(--muted);margin-top:2px}
+.logo{margin:16px 0 8px;border:1px solid var(--line);border-radius:16px;background:linear-gradient(180deg,#fff,var(--light));height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.logo svg{width:100px;height:100px}
+.logo .cap{font-size:12px;color:var(--muted);text-align:center;padding:0 14px;line-height:1.4;font-weight:600}
+.map{position:relative;height:190px;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:
+  radial-gradient(circle at 20% 30%, #d1e7dd 0 18%, transparent 19%),
+  radial-gradient(circle at 75% 60%, #d1e7dd 0 22%, transparent 23%),
+  repeating-linear-gradient(0deg,#eef1f3 0 1px,transparent 1px 28px),
+  repeating-linear-gradient(90deg,#eef1f3 0 1px,transparent 1px 28px),#f8f9fa}
+.pin{position:absolute;width:16px;height:16px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.3);cursor:pointer}
+.pin.green{background:var(--primary)} .pin.red{background:var(--danger)} .pin.gray{background:var(--medium)}
+.pin.sel{outline:3px solid rgba(25,135,84,.3)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:100}
+.modal.show{display:flex}
+.modal .box{background:var(--card);border-radius:16px;max-width:400px;width:100%;padding:20px;max-height:85vh;overflow-y:auto}
+.modal h3{margin:0 0 10px;font-size:16px}
+.modal .close{float:right;border:none;background:none;font-size:20px;cursor:pointer;color:var(--muted)}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--dark);color:#fff;padding:12px 20px;border-radius:10px;font-size:13px;transition:.3s;z-index:200;opacity:0;max-width:340px;text-align:center}
+.toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.steps{display:flex;gap:4px;margin:6px 0 14px}
+.steps div{flex:1;height:4px;border-radius:2px;background:var(--chip);cursor:pointer;transition:background .2s}
+.steps div:hover{background:var(--medium)}
+.steps div.on{background:var(--primary)}
+.hist{border-left:2px solid var(--line);padding-left:12px;margin:8px 0}
+.hist .it{position:relative;padding-bottom:12px;font-size:12px;cursor:pointer;padding:6px 0 12px 4px;border-radius:6px}
+.hist .it:hover{background:#fafbfc}
+.hist .it:before{content:'';position:absolute;left:-17px;top:6px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.hist .it small{color:var(--muted);display:block;font-size:11px}
+.qr{width:110px;height:110px;margin:10px auto;display:block;background:
+  repeating-conic-gradient(#000 0 25%, #fff 0 50%) 0 0/22px 22px;border:4px solid #fff;border-radius:4px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center;background:var(--light)}
+.stat b{display:block;font-size:22px;color:var(--primary)}
+.stat small{font-size:11px;color:var(--muted)}
+.switch{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);font-size:13px}
+.tgl{width:40px;height:22px;border-radius:12px;background:var(--chip);border:1px solid var(--line);position:relative;cursor:pointer;transition:.2s}
+.tgl::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--medium);transition:all .2s}
+.tgl.on{background:var(--primary);border-color:var(--primary)}
+.tgl.on::after{left:20px;background:#fff}
+
+/* ===== ГЕРОЙ МИЛА ===== */
+.hero-widget {
+  position: absolute;
+  bottom: 70px;
+  right: 12px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  cursor: pointer;
+}
+
+
+
+@media(max-width:480px){
+  
+  .zoom span{display:none}
+  
+}
+.hero-widget svg {
+  width: 64px;
+  height: 64px;
+  animation: float 3s ease-in-out infinite;
+  filter: drop-shadow(0 6px 8px rgba(0,0,0,.2));
+  transition: transform .2s;
+}
+.hero-widget svg:hover {
+  transform: scale(1.15);
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+.hero-bubble {
+  background: #fff;
+  border: 2px solid var(--primary);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 8px;
+  max-width: 220px;
+  font-size: 12px;
+  line-height: 1.4;
+  box-shadow: 0 4px 12px rgba(0,0,0,.15);
+  position: relative;
+  display: none;
+  animation: pop .3s ease;
+  pointer-events: none;
+}
+.hero-bubble.show { display: block; }
+.hero-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -9px;
+  right: 22px;
+  width: 0; height: 0;
+  border-left: 8px solid transparent;
+  border-right: 8px solid transparent;
+  border-top: 9px solid var(--primary);
+}
+@keyframes pop {
+  from { transform: scale(.8); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@media(max-width:1200px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="top"><div class="wrap">
+  <div>
+    <h1>Электронный паспорт школьных зелёных проектов</h1>
+    <p>Интерактивный прототип · роль «Учитель» · с помощником-божьей коровкой</p>
+  </div>
+  <div class="zoom">
+    <span>Размер</span>
+    <button data-zoom="-1">A−</button><button data-zoom="0">A</button><button data-zoom="1">A+</button>
+    <b id="zoomVal">100%</b>
+  </div>
+</div></div>
+
+<div class="wrap">
+<div class="notice ok" style="max-width:900px">
+<b>Как пользоваться:</b> все кнопки работают. Помощник-божья коровка появляется на ключевых экранах — нажми на него, чтобы получить подсказку! Он покачивается и реагирует на твои действия.
+</div>
+
+<h2 class="mod">М1. Карточка растения и работа с ней</h2>
+<div class="grid">
+
+<!-- 1. Вход -->
+<div id="screen-login">
+<h3 class="scr">1. Вход и выбор роли</h3>
+<div class="phone">
+  <div class="bar">Вход и выбор роли</div>
+  <div class="body">
+    <div class="seg" id="roleSeg">
+      <button data-role="teacher" class="on">Учитель</button>
+      <button data-role="student">Школьник</button>
+      <button data-role="curator">Куратор</button>
+    </div>
+    <div class="logo">
+      <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#fff" stroke="#dee2e6" stroke-width="2"/><path d="M60 80V46" stroke="#198754" stroke-width="4" stroke-linecap="round"/><path d="M60 66c-13 0-21-8-21-17 12 0 21 6 21 17z" fill="#198754"/><path d="M60 58c13 0 21-8 21-17-12 0-21 6-21 17z" fill="#198754" opacity=".6"/><path d="M45 80h30l-4 17H49l-4-17z" fill="#f8f9fa" stroke="#adb5bd" stroke-width="2"/></svg>
+      <div class="cap">Электронный паспорт<br>школьных зелёных проектов</div>
+    </div>
+    <div class="fld"><label>Логин</label><input class="inp" value="elena_petrova"></div>
+    <div class="fld"><label>Пароль</label><input class="inp" type="password" value="••••••••"></div>
+    <button class="btn pri" onclick="loginAs('teacher')">Войти</button>
+  </div>
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Привет! Я помогу вести паспорта растений вашей школы. После входа можно добавлять карточки, следить за статусами и отправлять заявки куратору.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+<!-- 2. Главная -->
+<div id="screen-main">
+<h3 class="scr">2. Главная</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-login')">‹</button>Главная<button class="barbtn" onclick="go('screen-step1')">+ Карточка</button></div>
+  <div class="body">
+    <div class="user" onclick="go('screen-my-plants')" style="cursor:pointer">
+      <div class="ava">ПЕ</div>
+      <div><div class="uname">Петрова Елена</div><div class="usub">школа №22, 8 «А» · учётка класса</div></div>
+    </div>
+    <div class="row" onclick="go('screen-my-plants')"><div>Мои растения<small>все объекты школы №22</small></div><div class="b"><span class="badge">12</span></div></div>
+    <div class="row" onclick="toast('На модерации: клён №3, берёза №14')"><div>На модерации<small>ждут проверки</small></div><div class="b"><span class="badge o">2</span></div></div>
+    <div class="row" onclick="toast('Карточка возвращена: клён, причина: фото. Откройте для редактирования.')"><div>Возвращено<small>клён, причина: фото</small></div><div class="b"><span class="badge d">1</span></div></div>
+    <div class="row" onclick="go('screen-curator')"><div>Заявки на вид<small>тополь пирамидальный</small></div><div class="b"><span class="badge">1</span></div></div>
+    <div class="row" onclick="openModal('notifModal')"><div>Напоминание о поливе<small>берёза №14</small></div><div class="b"><span class="badge o">сегодня</span></div></div>
+    <div class="row" onclick="go('screen-notifications')"><div>Уведомления и напоминания<small>настройки и список</small></div><div class="b">›</div></div>
+    <div class="row" onclick="openModal('qrModal')"><div>QR-код карточки<small>для таблички у растения</small></div><div class="b"><span class="badge g">открыть</span></div></div>
+    <div class="row" onclick="go('screen-project')"><div>Мой проект<small>«Аллея памяти»</small></div><div class="b"><span class="badge g">завершён</span></div></div>
+    <div class="row" onclick="go('screen-history')"><div>История изменений<small>последние действия</small></div><div class="b">›</div></div>
+    <div class="row" onclick="go('screen-summary')"><div>Сводка для города<small>экспорт в CSV</small></div><div class="b">›</div></div>
+  </div>
+  <div class="tabs">
+    <a class="on" onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+  <!-- ГЕРОЙ -->
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>На главной — быстрый доступ ко всему. «+ Карточка» добавит новое растение.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+<!-- 2.1 СПИСОК МОИХ РАСТЕНИЙ -->
+<div id="screen-my-plants">
+<h3 class="scr">2.1 Мои растения (Список)</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-main')">‹</button>Мои растения</div>
+  <div class="body">
+    <div class="fld" style="margin-bottom:12px">
+      <input class="inp" placeholder="Поиск по названию..." id="plantSearch" oninput="searchPlants(this.value)">
+    </div>
+    <div style="margin-bottom:12px">
+      <span class="chip sel" onclick="filterPlants('all', this)">Все (12)</span>
+      <span class="chip" onclick="filterPlants('ok', this)">Здоровые</span>
+      <span class="chip" onclick="filterPlants('care', this)">Требуют ухода</span>
+      <span class="chip" onclick="filterPlants('replace', this)">Требуют замены</span>
+    </div>
+    
+    <div class="row" data-status="ok" data-name="клён остролистный" onclick="go('screen-plant-passport')">
+      <div><div>Клён остролистный №3</div><small>Клён остролистный · 14.09.2026</small></div>
+      <div class="b"><span class="badge g">Здоровое</span></div>
+    </div>
+    <div class="row" data-status="replace" data-name="берёза" onclick="go('screen-plant-passport')">
+      <div><div>Берёза №14</div><small>Берёза повислая · 12.04.2025</small></div>
+      <div class="b"><span class="badge d">Требует замены</span></div>
+    </div>
+    <div class="row" data-status="care" data-name="дуб черешчатый" onclick="go('screen-plant-passport')">
+      <div><div>Дуб №8</div><small>Дуб черешчатый · 01.05.2024</small></div>
+      <div class="b"><span class="badge o">Нужен уход</span></div>
+    </div>
+    <div class="row" data-status="ok" data-name="липа мелколистная" onclick="go('screen-plant-passport')">
+      <div><div>Липа №2</div><small>Липа мелколистная · 10.10.2025</small></div>
+      <div class="b"><span class="badge g">Здоровое</span></div>
+    </div>
+    
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a class="on" onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+  <!-- ГЕРОЙ -->
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Выбери растение из списка, чтобы открыть паспорт и при необходимости отредактировать.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+<!-- 2.2 ПАСПОРТ РАСТЕНИЯ -->
+<div id="screen-plant-passport">
+<h3 class="scr">2.2 Паспорт растения</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-my-plants')">‹</button>Паспорт</div>
+  <div class="body">
+    <div class="big" style="font-size:18px">Клён остролистный №3</div>
+    <div style="text-align:center;margin-bottom:12px">
+      <span class="badge g">Здоровое</span>
+      <span class="badge">Аллея к 1 сентября</span>
+    </div>
+    
+    <div class="ph tall" onclick="toast('Главное фото — нажмите для просмотра')">[ ГЛАВНОЕ ФОТО ]</div>
+    <div class="flex" style="margin-top:8px">
+      <div class="thumb" onclick="toast('Фото 14.09 — момент посадки')">14.09</div>
+      <div class="thumb" onclick="toast('Фото 14.10 — через месяц')">14.10</div>
+      <div class="thumb" onclick="toast('Фото 14.11')">14.11</div>
+    </div>
+    <div class="hint" style="margin-bottom:12px">Галерея с датами</div>
+
+    <div class="row" style="cursor:default"><div>Вид</div><div class="b">Клён остролистный</div></div>
+    <div class="row" style="cursor:default"><div>Школа</div><div class="b">№22, Южный р-н</div></div>
+    <div class="row" style="cursor:default"><div>Дата посадки</div><div class="b">14.09.2026</div></div>
+    <div class="row" style="cursor:default"><div>Место</div><div class="b" style="max-width:140px;text-align:right">У центрального входа</div></div>
+    <div class="row" style="cursor:default" onclick="toast('Геометка: 45.0355, 38.9750')"><div>Геометка</div><div class="b" style="font-size:11px">45.0355, 38.9750</div></div>
+    
+    <div class="row" style="cursor:default"><div>Последний полив</div><div class="b">14.09.2026</div></div>
+    <div class="row" style="cursor:default"><div>Кронирование</div><div class="b">—</div></div>
+    <div class="row" style="cursor:default"><div>Удобрение</div><div class="b">14.09.2026</div></div>
+
+    <button class="btn pri" onclick="go('screen-step1')">Редактировать паспорт</button>
+    <button class="btn ghost" onclick="go('screen-history')">История изменений</button>
+    <button class="btn ghost" onclick="go('screen-map')">Показать на карте</button>
+    
+    <div class="hint" style="text-align:center;margin-top:14px">Запись создана под учёткой 8 «А»</div>
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a class="on" onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+</div>
+</div>
+
+<!-- 3. Шаг 1 -->
+<div id="screen-step1">
+<h3 class="scr">3. Карточка · шаг 1 из 4 (базовые поля)</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-main')">‹</button>Базовые поля</div>
+  <div class="body">
+    <div class="steps"><div class="on" onclick="go('screen-step1')" title="Шаг 1"></div><div onclick="go('screen-step2')" title="Шаг 2"></div><div onclick="go('screen-step3')" title="Шаг 3"></div><div onclick="go('screen-step4')" title="Шаг 4"></div></div>
+    <div class="fld"><label>Название</label><input class="inp" value="Клён остролистный №3"></div>
+    <div class="fld"><label>Вид (справочник, — ≥20 видов)</label>
+      <select class="inp"><option>Клён остролистный</option><option>Берёза повислая</option><option>Дуб черешчатый</option><option>Липа мелколистная</option><option>Ясень обыкновенный</option><option>Туя западная</option><option>Самшит</option><option>Каштан конский</option></select>
+    </div>
+    <div class="fld"><label>Дата посадки</label><input class="inp" type="date" value="2026-09-14"></div>
+    <div class="fld"><label>Описание места</label><input class="inp" value="У центрального входа, слева от крыльца"></div>
+    <div class="fld"><label>Школа</label><input class="inp" value="№22, Южный район" disabled></div>
+    <div class="fld"><label>Проект</label><select class="inp"><option>Аллея к 1 сентября</option><option>Аллея памяти</option><option>Сад выпускников</option></select></div>
+    <div class="counter">Шаг 1 из 4</div>
+    <button class="btn pri" onclick="go('screen-step2')">Далее</button>
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a class="on" onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+  <!-- ГЕРОЙ -->
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Выбери вид растения из справочника. Если не нашёл нужный — не переживай, позже сможешь отправить заявку куратору!</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+<!-- 4. Шаг 2 -->
+<div id="screen-step2">
+<h3 class="scr">4. Карточка · шаг 2 из 4 (фото и согласие)</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-step1')">‹</button>Фото</div>
+  <div class="body">
+    <div class="steps"><div class="on" onclick="go('screen-step1')" title="Шаг 1"></div><div class="on" onclick="go('screen-step2')" title="Шаг 2"></div><div onclick="go('screen-step3')" title="Шаг 3"></div><div onclick="go('screen-step4')" title="Шаг 4"></div></div>
+    <div class="ph tall" onclick="toast('Фото выбрано — сжимается на устройстве (5 МБ → ≤300 КБ)')">[ ФОТО РАСТЕНИЯ ]<br>нажмите, чтобы прикрепить</div>
+    <div class="flex" style="margin-top:8px">
+      <div class="thumb" onclick="toast('Фото 14.09.2026 — в момент посадки')">14.09</div>
+      <div class="thumb" onclick="toast('Фото 14.10.2026 — через месяц')">14.10</div>
+      <div class="thumb" onclick="toast('Фото 14.11.2026 — ноябрь')">14.11</div>
+    </div>
+    <div class="fld" style="margin-top:12px"><label>Сжатие фото</label><div class="inp" style="display:flex;justify-content:space-between"><span>image_004.jpg</span><span class="badge g">287 КБ ✓</span></div></div>
+    
+    <div class="switch" style="margin-top:12px">На фото есть дети<div id="toggleKids" class="tgl on" onclick="toggleSwitch(this)"></div></div>
+    <div class="switch">Согласие родителей получено<div id="toggleConsent" class="tgl" onclick="toggleSwitch(this)"></div></div>
+    
+    <div class="counter">Шаг 2 из 4</div>
+    <a id="btnNextPhoto" class="btn dis" onclick="nextPhotoStep(event)">Далее — заблокировано</a>
+    <button class="btn ghost" onclick="go('screen-step1')">Назад</button>
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a class="on" onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+  <!-- ГЕРОЙ -->
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Не забудь про согласие родителей, если на фото есть дети! Без него кнопка «Далее» не сработает.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+<!-- 5. Шаг 3 -->
+<div id="screen-step3">
+<h3 class="scr">5. Карточка · шаг 3 из 4 (геометка)</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-step2')">‹</button>Геометка</div>
+  <div class="body">
+    <div class="steps"><div class="on" onclick="go('screen-step1')" title="Шаг 1"></div><div class="on" onclick="go('screen-step2')" title="Шаг 2"></div><div class="on" onclick="go('screen-step3')" title="Шаг 3"></div><div onclick="go('screen-step4')" title="Шаг 4"></div></div>
+    <div class="map" onclick="pinMap(event)">
+      <div class="pin green sel" style="left:42%;top:40%"></div>
+      <div class="pin gray" style="left:20%;top:65%"></div>
+      <div class="pin gray" style="left:70%;top:25%"></div>
+      <div class="pin red" style="left:80%;top:70%"></div>
+      <div class="hint" style="position:absolute;left:8px;bottom:6px;background:rgba(255,255,255,.85);padding:3px 6px;border-radius:6px">× — выбранная точка · ● красная — «Требуется замена»</div>
+    </div>
+    <div class="grid2">
+      <button class="btn pri" onclick="toast('GPS: точка обновлена (точность ±5 м)')">Определить автоматически</button>
+      <button class="btn ghost" onclick="toast('Кликните по карте, чтобы поставить точку')">Указать вручную</button>
+    </div>
+    <div class="fld"><label>Широта</label><input class="inp" id="lat" value="45.0355"></div>
+    <div class="fld"><label>Долгота</label><input class="inp" id="lon" value="38.9750"></div>
+    <div class="counter">Шаг 3 из 4</div>
+    <button class="btn pri" onclick="go('screen-step4')">Далее</button>
+    <button class="btn ghost" onclick="go('screen-step2')">Назад</button>
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a class="on" onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+  <!-- ГЕРОЙ -->
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Поставь точку на карте, где растёт дерево. Можно кликнуть или использовать «Определить автоматически»!</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+<!-- 6. Шаг 4 -->
+<div id="screen-step4">
+<h3 class="scr">6. Карточка · шаг 4 из 4 (уход и статус)</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-step3')">‹</button>Уход и статус</div>
+  <div class="body">
+    <div class="steps"><div class="on" onclick="go('screen-step1')" title="Шаг 1"></div><div class="on" onclick="go('screen-step2')" title="Шаг 2"></div><div class="on" onclick="go('screen-step3')" title="Шаг 3"></div><div class="on" onclick="go('screen-step4')" title="Шаг 4"></div></div>
+    <div class="fld"><label>Дата последнего полива <span style="color:var(--muted);font-weight:400">(из журнала поливов)</span></label>
+      <div class="inp" style="background:var(--chip);color:var(--text);cursor:default;">14.09.2026</div>
+      <div class="hint">Вычисляемое поле — подтягивается автоматически из записей о поливе</div>
+    </div>
+    <div class="fld"><label>Дата кронирования (обрезки)</label><input class="inp" type="date" value=""></div>
+    <div class="fld"><label>Дата внесения удобрений</label><input class="inp" type="date" value="2026-09-14"></div>
+    <div class="fld"><label>Статус состояния</label>
+      <select class="inp" onchange="toast('Статус изменён на: '+this.value)"><option>Здоровое</option><option>Нуждается в уходе</option><option>Требуется замена</option><option>Болеет</option></select>
+    </div>
+    <div class="counter">Шаг 4 из 4</div>
+    <button class="btn pri" onclick="go('screen-check')">Сохранить</button>
+    <button class="btn ghost" onclick="go('screen-step3')">Назад</button>
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a class="on" onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Отметьте обрезку, удобрения и статус. Дата полива подтягивается автоматически из журнала.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+<!-- 7. Проверка -->
+<div id="screen-check">
+<h3 class="scr">7. Проверка данных + заявка на исправление вида</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-main')">‹</button>Проверка данных</div>
+  <div class="body">
+    <div class="big">Клён остролистный №3</div>
+    <div style="text-align:center;margin-bottom:12px"><span class="badge">черновик</span> <span class="badge">Аллея к 1 сентября</span></div>
+    <div class="row" style="cursor:default"><div>Вид</div><div class="b">Клён остролистный</div></div>
+    <div class="row" style="cursor:default"><div>Дата посадки</div><div class="b">14.09.2026</div></div>
+    <div class="row" style="cursor:default"><div>Последний полив</div><div class="b">14.09.2026</div></div>
+    <div class="row" style="cursor:default"><div>Кронирование</div><div class="b">—</div></div>
+    <div class="row" style="cursor:default"><div>Удобрение</div><div class="b">14.09.2026</div></div>
+    <div class="row" style="cursor:default" onclick="toast('Геометка: 45.0355, 38.9750 (±5 м)')"><div>Геометка<small>точность ±5 м</small></div><div class="b" style="font-size:11px;line-height:1.35" id="geoOut">45.0355<br>38.9750</div></div>
+    <div class="flex" style="margin-top:12px">
+      <div class="thumb" onclick="toast('Фото 14.09')">14.09</div>
+      <div class="thumb" onclick="toast('Фото 14.10')">14.10</div>
+      <div class="thumb" onclick="toast('Фото 14.11')">14.11</div>
+    </div>
+    <div class="hint">Галерея фото с датами</div>
+    <button class="btn pri" onclick="sendModeration()">Подтвердить данные</button>
+    <details class="inline" style="margin-top:10px">
+      <summary class="btn ghost" style="display:block">Что-то введено неверно? Отправить заявку</summary>
+      <div class="fld"><label>Предложенный вид</label><input class="inp" value="Клён ясенелистный"></div>
+      <div class="fld"><label>Комментарий</label><input class="inp" value="Записан один саженец, по факту — другой вид"></div>
+      <button class="btn ghost" style="border-color:var(--secondary);color:var(--secondary)" onclick="sendClaim()">Отправить куратору школы</button>
+    </details>
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a class="on" onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+  <!-- ГЕРОЙ -->
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Проверь данные и подтверди. Если что-то заполнено неверно — отправь заявку куратору.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+</div>
+
+<h2 class="mod">М3. Публичная карта, фильтры и список</h2>
+<div class="grid">
+
+<!-- 8. Карта -->
+<div id="screen-map">
+<h3 class="scr">8. Карта объектов: фильтры и список</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-main')">‹</button>Карта объектов</div>
+  <div class="body">
+    <div class="map" id="mapPublic">
+      <div class="pin green sel" style="left:30%;top:30%" data-school="22" data-status="ok" onclick="toast('Клён №3 — школа №22, здоровое')"></div>
+      <div class="pin red" style="left:65%;top:55%" data-school="22" data-status="replace" onclick="toast('Берёза №14 — требуется замена')"></div>
+      <div class="pin gray" style="left:80%;top:25%" data-school="7" data-status="ok" onclick="toast('Дуб №8 — школа №7')"></div>
+      <div class="pin green" style="left:20%;top:70%" data-school="7" data-status="ok" onclick="toast('Липа №2 — школа №7')"></div>
+    </div>
+    <div class="fld"><label>Район</label>
+      <select class="inp" id="districtFilter" onchange="filterMap()">
+        <option value="all">Все районы</option>
+        <option value="yug">Южный</option>
+        <option value="prim">Приморский</option>
+      </select>
+    </div>
+    <div class="chip sel" onclick="filterMap('my', this)">Моя школа</div>
+    <div class="chip" onclick="filterMap('all', this)">Все школы</div>
+    <div class="chip" onclick="filterMap('replace', this)">Требуется замена</div>
+    <div class="row" style="margin-top:8px" onclick="go('screen-public-card')"><div>Клён №3 — школа №22<small>ваш черновик, виден только вам</small></div><div class="b"><span class="badge">черновик</span></div></div>
+    <div class="row" onclick="go('screen-public-card')"><div>Берёза №14 — школа №22<small>двор школы №22</small></div><div class="b"><span class="badge d">требует замены</span></div></div>
+    <button class="btn ghost" onclick="go('screen-public-card')">Открыть публичную карточку</button>
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a class="on" onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+  <!-- ГЕРОЙ -->
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Красные метки — растения, которым нужна замена. Помоги им! Кликни на метку, чтобы узнать подробности.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+<!-- 9. Публичная карточка -->
+<div id="screen-public-card">
+<h3 class="scr">9. Публичная карточка объекта</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-map')">‹</button>Публичная карточка</div>
+  <div class="body">
+    <div class="big" style="font-size:18px">Берёза №14</div>
+    <div style="text-align:center;margin-bottom:12px"><span class="badge d">Требуется замена</span> <span class="badge">моя школа</span></div>
+    <div class="ph" onclick="toast('Просмотр фото растения')">[ ФОТО РАСТЕНИЯ ]</div>
+    <div class="flex" style="margin-top:12px">
+      <div class="thumb" onclick="toast('Фото: апрель')">апр</div>
+      <div class="thumb" onclick="toast('Фото: май')">май</div>
+      <div class="thumb" onclick="toast('Фото: июнь')">июн</div>
+    </div>
+    <div class="row" style="cursor:default"><div>Школа</div><div class="b">№22, Южный район</div></div>
+    <div class="row" style="cursor:default"><div>Посажено</div><div class="b">апрель 2025</div></div>
+    <div class="row" style="cursor:default"><div>Последний полив</div><div class="b">12.05.2026</div></div>
+    <div class="row" style="cursor:default"><div>Проект</div><div class="b">Аллея памяти</div></div>
+    <button class="btn pri" onclick="go('screen-map')">Показать на карте</button>
+    <button class="btn ghost" onclick="openModal('qrModal')">QR-код карточки</button>
+    <button class="btn ghost" onclick="go('screen-history')">История изменений</button>
+  </div>
+  <div class="tabs">
+    <a onclick="go('screen-main')" title="Главная"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3.5 10.5 12 3.5l8.5 7"/><path d="M5.5 9.5v10h13v-10"/><path d="M10 19.5v-5h4v5"/></svg></a>
+    <a onclick="go('screen-my-plants')" title="Карточки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4.5" y="3.5" width="15" height="17" rx="2"/><circle cx="12" cy="10" r="2.4"/><path d="M8.2 16.3c.8-1.9 6.8-1.9 7.6 0"/></svg></a>
+    <a class="on" onclick="go('screen-map')" title="Карта"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/></svg></a>
+  </div>
+</div>
+</div>
+
+<!-- 10. История -->
+<div id="screen-history">
+<h3 class="scr">10. История изменений</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-my-plants')">‹</button>История карточки</div>
+  <div class="body">
+    <div class="hist">
+      <div class="it" onclick="toast('Статус: здоровое → требуется замена. Автор: Петрова Е.')"><b>Статус изменён: здоровое → требуется замена</b><small>12.05.2026, 14:20 · Петрова Е. (учётка 8 «А»)</small></div>
+      <div class="it" onclick="toast('Добавлено фото «май» — Петрова Е.')"><b>Добавлено фото «май»</b><small>10.05.2026, 09:15 · Петрова Е.</small></div>
+      <div class="it" onclick="toast('Дата полива: 05.05.2026 — Сидоров А.')"><b>Дата полива обновлена</b><small>05.05.2026, 18:00 · Сидоров А.</small></div>
+      <div class="it" onclick="toast('Карточка создана 14.04.2025 под учёткой 8 «А»')"><b>Карточка создана</b><small>14.04.2025, 10:30 · учётка класса 8 «А»</small></div>
+    </div>
+  </div>
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Здесь фиксируется, кто и когда менял статус, фото или данные по уходу.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+</div>
+
+<h2 class="mod">М2, М4–М6. Проект, куратор, сводка, уведомления</h2>
+<div class="grid">
+
+<!-- 11. Проект -->
+<div id="screen-project">
+<h3 class="scr">11. Паспорт проекта школы</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-main')">‹</button>Проект «Аллея памяти»</div>
+  <div class="body">
+    <div class="big" style="font-size:17px">Аллея памяти</div>
+    <div style="text-align:center;margin-bottom:10px"><span class="badge g">завершён</span> <span class="badge">школа №22</span></div>
+    <div class="ph" onclick="toast('Фото «до/после» проекта')">[ ФОТО «ДО / ПОСЛЕ» ]</div>
+    <div class="stat-grid">
+      <div class="stat" onclick="go('screen-my-plants')" style="cursor:pointer"><b>14</b><small>растений</small></div>
+      <div class="stat" onclick="filterPlantsReplace()" style="cursor:pointer"><b style="color:var(--danger)">2</b><small>требуют замены</small></div>
+    </div>
+    <div class="fld">
+      <label>Участники проекта</label>
+      <div id="participantsList" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;min-height:36px">
+        <span class="chip sel" style="cursor:default">8 «А» <span onclick="this.parentElement.remove()" style="margin-left:4px;opacity:.7">×</span></span>
+        <span class="chip sel" style="cursor:default">7 «Б» <span onclick="this.parentElement.remove()" style="margin-left:4px;opacity:.7">×</span></span>
+      </div>
+
+      <!-- Быстрое добавление класса (MVP) -->
+      <div class="grid2" style="gap:6px;margin-bottom:10px">
+        <select class="inp" id="addClassSelect">
+          <option value="">+ Целый класс</option>
+          <option>5 «А»</option><option>5 «Б»</option>
+          <option>6 «А»</option><option>6 «Б»</option>
+          <option>7 «А»</option><option>7 «Б»</option>
+          <option>8 «А»</option><option>8 «Б»</option>
+          <option>9 «А»</option><option>9 «Б»</option>
+          <option>10 «А»</option><option>11 «А»</option>
+        </select>
+        <button class="btn ghost" style="margin-top:0;padding:10px" onclick="addClassParticipant()">Добавить</button>
+      </div>
+
+      <!-- Расширенный выбор учеников (будущее / не MVP) -->
+      <details style="border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--light)">
+        <summary style="font-size:12px;font-weight:600;cursor:pointer;color:var(--secondary)">Выбрать отдельных учеников из классов</summary>
+        <div style="margin-top:10px">
+          <select class="inp" id="pickClass" onchange="loadStudentsForClass(this.value)" style="margin-bottom:8px">
+            <option value="">Сначала выберите класс</option>
+            <option>5 «А»</option><option>5 «Б»</option>
+            <option>6 «А»</option><option>6 «Б»</option>
+            <option>7 «А»</option><option>7 «Б»</option>
+            <option>8 «А»</option><option>8 «Б»</option>
+            <option>9 «А»</option><option>9 «Б»</option>
+          </select>
+          <div id="studentsOfClass" style="display:flex;flex-wrap:wrap;gap:6px;min-height:28px;margin-bottom:8px"></div>
+          <div class="hint">Отметьте нужных учеников и нажмите «Добавить выбранных». Можно повторять для разных классов.</div>
+          <button class="btn pri" style="margin-top:8px" onclick="addSelectedStudents()">Добавить выбранных</button>
+        </div>
+      </details>
+      <div class="hint" style="margin-top:8px">В MVP обычно добавляют целые классы. Выбор отдельных учеников — для более точной настройки.</div>
+    </div>
+
+<script>
+// Demo data of students by class (prototype only)
+const DEMO_STUDENTS = {
+  "5 «А»": ["Алексеев П.","Борисова А.","Васильев И.","Громова К."],
+  "5 «Б»": ["Денисов М.","Егорова С.","Жуков А."],
+  "6 «А»": ["Зайцев Д.","Ильина В.","Кузнецов Н."],
+  "6 «Б»": ["Лебедева О.","Морозов Е."],
+  "7 «А»": ["Новиков С.","Орлова Т."],
+  "7 «Б»": ["Сидоров К.","Павлова Ю.","Романов В."],
+  "8 «А»": ["Иванов А.","Петрова М.","Смирнова Е.","Козлов Д."],
+  "8 «Б»": ["Федорова Л.","Никитин Р."],
+  "9 «А»": ["Соколова А.","Воробьёв И."],
+  "9 «Б»": ["Макаров П."]
+};
+
+function addClassParticipant() {
+  const sel = document.getElementById('addClassSelect');
+  const val = sel.value;
+  if (!val) { toast('Выберите класс'); return; }
+  const list = document.getElementById('participantsList');
+  if ([...list.querySelectorAll('.chip')].some(c => c.textContent.trim().startsWith(val))) {
+    toast('Этот класс уже добавлен'); return;
+  }
+  const chip = document.createElement('span');
+  chip.className = 'chip sel';
+  chip.style.cursor = 'default';
+  chip.innerHTML = val + ' <span style="margin-left:4px;opacity:.7" onclick="this.parentElement.remove()">×</span>';
+  list.appendChild(chip);
+  sel.value = '';
+  toast('Класс ' + val + ' добавлен');
+}
+
+function loadStudentsForClass(cls) {
+  const box = document.getElementById('studentsOfClass');
+  box.innerHTML = '';
+  if (!cls || !DEMO_STUDENTS[cls]) return;
+  DEMO_STUDENTS[cls].forEach(name => {
+    const label = document.createElement('label');
+    label.className = 'chip';
+    label.style.cursor = 'pointer';
+    label.innerHTML = `<input type="checkbox" value="${name}" data-class="${cls}" style="margin-right:4px"> ${name}`;
+    box.appendChild(label);
+  });
+}
+
+function addSelectedStudents() {
+  const checked = document.querySelectorAll('#studentsOfClass input[type=checkbox]:checked');
+  if (!checked.length) { toast('Выберите хотя бы одного ученика'); return; }
+  const list = document.getElementById('participantsList');
+  let added = 0;
+  checked.forEach(cb => {
+    const text = cb.value + ' — ' + cb.dataset.class;
+    if ([...list.querySelectorAll('.chip')].some(c => c.textContent.includes(cb.value))) return;
+    const chip = document.createElement('span');
+    chip.className = 'chip sel';
+    chip.style.cursor = 'default';
+    chip.innerHTML = text + ' <span style="margin-left:4px;opacity:.7" onclick="this.parentElement.remove()">×</span>';
+    list.appendChild(chip);
+    added++;
+    cb.checked = false;
+  });
+  toast(added ? `Добавлено учеников: ${added}` : 'Эти ученики уже в списке');
+}
+</script>
+    <div class="fld"><label>Период</label><input class="inp" value="апрель 2025 — май 2026"></div>
+    <div class="fld"><label>Статус проекта</label>
+      <select class="inp" onchange="toast('Статус проекта: '+this.value)">
+        <option>завершён</option><option>в работе</option><option>нужен уход</option>
+      </select>
+    </div>
+    <button class="btn ghost" onclick="go('screen-map')">Показать растения проекта на карте</button>
+  </div>
+</div>
+</div>
+
+<!-- 12. Куратор -->
+<div id="screen-curator">
+<h3 class="scr">12. Роль куратора: заявки и справочник</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-main')">‹</button>Куратор</div>
+  <div class="body">
+    <div class="row" onclick="toast('Заявка: «Клён ясенелистный» — школа №22')"><div>Заявка: «Клён ясенелистный»<small>школа №22 · фото + комментарий</small></div><div class="b"><span class="badge o">на рассмотрении</span></div></div>
+    <div class="row" onclick="toast('Заявка: «Павловния» — школа №7')"><div>Новый вид: «Павловния»<small>предложен школой №7</small></div><div class="b"><span class="badge o">на рассмотрении</span></div></div>
+    <div class="row" onclick="toast('Справочник: 23 вида (согласован с агрономом)')"><div>Справочник видов<small>≥20 позиций, согласован с агрономом</small></div><div class="b"><span class="badge g">23</span></div></div>
+    <button class="btn pri" onclick="toast('Заявка одобрена, вид добавлен в справочник')">Одобрить заявку</button>
+    <button class="btn ghost" onclick="toast('Заявка отклонена с комментарием')">Отклонить</button>
+  </div>
+</div>
+</div>
+
+<!-- 13. Сводка -->
+<div id="screen-summary">
+<h3 class="scr">13. Сводка для города + CSV</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-main')">‹</button>Сводка</div>
+  <div class="body">
+    <div class="stat-grid">
+      <div class="stat" onclick="toast('Всего проектов: 42')" style="cursor:pointer"><b>42</b><small>проекта</small></div>
+      <div class="stat" onclick="toast('Всего растений: 318')" style="cursor:pointer"><b>318</b><small>растений</small></div>
+      <div class="stat" onclick="toast('Нуждаются в уходе: 27')" style="cursor:pointer"><b style="color:var(--warning)">27</b><small>нуждаются в уходе</small></div>
+      <div class="stat" onclick="toast('Требуют замены: 9')" style="cursor:pointer"><b style="color:var(--danger)">9</b><small>требуют замены</small></div>
+    </div>
+    <div class="row" onclick="toast('Школа №22: 14 растений')"><div>Школа №22</div><div class="b">14 растений</div></div>
+    <div class="row" onclick="toast('Школа №7: 11 растений')"><div>Школа №7</div><div class="b">11 растений</div></div>
+    <div class="row" onclick="toast('Школа №15: 9 растений')"><div>Школа №15</div><div class="b">9 растений</div></div>
+    <button class="btn pri" onclick="exportCSV()">Экспорт сводки в CSV</button>
+  </div>
+</div>
+</div>
+
+<!-- 14. Уведомления -->
+<div id="screen-notifications">
+<h3 class="scr">14. Уведомления и напоминания</h3>
+<div class="phone">
+  <div class="bar"><button class="back" onclick="go('screen-main')">‹</button>Уведомления</div>
+  <div class="body">
+    <div class="switch">Push-уведомления<span class="tgl on" onclick="this.classList.toggle('on')"></span></div>
+    <div class="switch">Email<span class="tgl on" onclick="this.classList.toggle('on')"></span></div>
+
+    <div class="hint" style="margin-top:12px;font-weight:600;color:var(--text)">Ближайшие напоминания</div>
+    <div class="row" onclick="toast('Берёза №14 — плановый полив сегодня')"><div>Берёза №14 — полить<small>сегодня, 09:00 · push</small></div><div class="b"><span class="badge o">сегодня</span></div></div>
+    <div class="row" onclick="toast('Клён №3 — осмотр')"><div>Клён №3 — осмотр<small>завтра, 12:00</small></div><div class="b"><span class="badge">завтра</span></div></div>
+
+    <button class="btn pri" onclick="toast('Тестовое уведомление отправлено')">Отправить тестовое уведомление</button>
+    <button class="btn ghost" onclick="toast('Напоминание добавлено')">+ Добавить напоминание</button>
+  </div>
+  <div class="hero-widget" onclick="toggleHero(this)">
+    <div class="hero-bubble"><p>Настройте каналы и напоминания о поливе и осмотрах. Можно отправить тестовое уведомление.</p></div>
+    <svg viewBox="0 0 100 100">
+      <ellipse cx="50" cy="60" rx="30" ry="25" fill="#dc3545" stroke="#212529" stroke-width="3"/>
+      <circle cx="50" cy="35" r="15" fill="#212529"/>
+      <circle cx="44" cy="33" r="4" fill="#fff"/>
+      <circle cx="56" cy="33" r="4" fill="#fff"/>
+      <circle cx="44" cy="33" r="2" fill="#212529"/>
+      <circle cx="56" cy="33" r="2" fill="#212529"/>
+      <path d="M45 42 Q50 47 55 42" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <circle cx="35" cy="55" r="4" fill="#212529"/>
+      <circle cx="65" cy="55" r="4" fill="#212529"/>
+      <circle cx="45" cy="70" r="3" fill="#212529"/>
+      <circle cx="55" cy="70" r="3" fill="#212529"/>
+      <path d="M42 22 Q35 15 30 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M58 22 Q65 15 70 18" stroke="#212529" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <line x1="50" y1="45" x2="50" y2="85" stroke="#212529" stroke-width="2"/>
+    </svg>
+  </div>
+</div>
+</div>
+
+</div>
+
+<div class="modal" id="qrModal">
+  <div class="box">
+    <button class="close" onclick="closeModal('qrModal')">×</button>
+    <h3>QR-код карточки</h3>
+    <div class="qr"></div>
+    <div class="hint" style="text-align:center">Короткая ссылка: <b>eco.city/p/beryoza14</b></div>
+    <button class="btn ghost" onclick="closeModal('qrModal')">Закрыть</button>
+  </div>
+</div>
+<div class="modal" id="notifModal">
+  <div class="box">
+    <button class="close" onclick="closeModal('notifModal')">×</button>
+    <h3>Напоминание о поливе</h3>
+    <p style="font-size:13px;line-height:1.5">Берёза №14 (школа №22) — плановый полив сегодня. Отметить выполнение?</p>
+    <button class="btn pri" onclick="toast('Полив отмечен, история обновлена');closeModal('notifModal')">Отметить полив</button>
+    <button class="btn ghost" onclick="closeModal('notifModal')">Позже</button>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+</div>
+
+<script>
+/* ===== Герой (божья коровка) ===== */
+function toggleHero(el) {
+  const bubble = el.querySelector('.hero-bubble');
+  if (!bubble) return;
+  bubble.classList.toggle('show');
+  document.querySelectorAll('.hero-bubble.show').forEach(b => {
+    if (b !== bubble) b.classList.remove('show');
+  });
+}
+
+
+/* ===== Логин по ролям ===== */
+function loginAs(role) {
+  if (role === 'curator') {
+    go('screen-curator');
+    toast('Вход выполнен как куратор');
+  } else if (role === 'student') {
+    go('screen-main');
+    toast('Роль «Школьник»: просмотр карточек своей школы');
+  } else {
+    go('screen-main');
+    toast('Вход выполнен. Роль «Учитель»');
+  }
+}
+
+/* ===== Фильтры и поиск растений ===== */
+function filterPlants(status, el) {
+  document.querySelectorAll('#screen-my-plants .chip').forEach(c => c.classList.remove('sel'));
+  if (el) el.classList.add('sel');
+  document.querySelectorAll('#screen-my-plants .row[data-status]').forEach(r => {
+    r.style.display = (status === 'all' || r.dataset.status === status) ? 'flex' : 'none';
+  });
+}
+
+function searchPlants(q) {
+  const query = (q || '').toLowerCase().trim();
+  document.querySelectorAll('#screen-my-plants .row[data-status]').forEach(r => {
+    const name = (r.dataset.name || '') + ' ' + r.textContent.toLowerCase();
+    r.style.display = name.includes(query) ? 'flex' : 'none';
+  });
+}
+
+function filterPlantsReplace() {
+  go('screen-my-plants');
+  setTimeout(() => {
+    const chips = document.querySelectorAll('#screen-my-plants .chip');
+    if (chips.length >= 4) filterPlants('replace', chips[3]);
+  }, 300);
+}
+
+/* ===== Тумблеры на шаге 2 ===== */
+function toggleSwitch(el) {
+  el.classList.toggle('on');
+  updatePhotoConsent();
+}
+function updatePhotoConsent() {
+  const kids = document.getElementById('toggleKids');
+  const consent = document.getElementById('toggleConsent');
+  const btn = document.getElementById('btnNextPhoto');
+  if (!kids || !consent || !btn) return;
+  const hasKids = kids.classList.contains('on');
+  const hasConsent = consent.classList.contains('on');
+  if (hasKids && !hasConsent) {
+    btn.className = 'btn dis';
+    btn.textContent = 'Далее — заблокировано';
+  } else {
+    btn.className = 'btn pri';
+    btn.textContent = 'Далее';
+  }
+}
+function nextPhotoStep(event) {
+  event.preventDefault();
+  const btn = document.getElementById('btnNextPhoto');
+  if (btn.classList.contains('dis')) {
+    toast('Сначала получите согласие родителей на публикацию фото с детьми!');
+  } else {
+    go('screen-step3');
+  }
+}
+document.addEventListener('DOMContentLoaded', updatePhotoConsent);
+
+/* ===== Навигация ===== */
+function go(id){
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+
+/* ===== Масштаб ===== */
+const steps = [0.85, 0.9, 1, 1.1, 1.2, 1.3, 1.4];
+let zi = 2;
+const out = document.getElementById('zoomVal');
+function applyZoom() {
+  document.documentElement.style.setProperty('--ui-zoom', steps[zi]);
+  out.textContent = Math.round(steps[zi] * 100) + '%';
+}
+document.querySelectorAll('[data-zoom]').forEach(b => b.addEventListener('click', () => {
+  const d = b.dataset.zoom;
+  if (d === '0') zi = 2;
+  else zi = Math.min(steps.length - 1, Math.max(0, zi + (d === '1' ? 1 : -1)));
+  applyZoom();
+}));
+applyZoom();
+
+/* ===== Toast ===== */
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ===== Модалки ===== */
+function openModal(id) { const m = document.getElementById(id); if (m) m.classList.add('show'); }
+function closeModal(id) { const m = document.getElementById(id); if (m) m.classList.remove('show'); }
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', e => {
+  if (e.target === m) m.classList.remove('show');
+}));
+
+/* ===== Роли на экране входа ===== */
+document.querySelectorAll('#roleSeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#roleSeg button').forEach(x => x.classList.remove('on'));
+  b.classList.add('on');
+  const role = b.dataset.role;
+  if (role === 'curator') toast('Выбран куратор — нажмите «Войти»');
+  else if (role === 'student') toast('Выбран школьник — нажмите «Войти»');
+  else toast('Выбран учитель — нажмите «Войти»');
+}));
+
+/* ===== Геометка ===== */
+function pinMap(e) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  const x = (e.clientX - rect.left) / rect.width * 100;
+  const y = (e.clientY - rect.top) / rect.height * 100;
+  const pin = e.currentTarget.querySelector('.pin.sel');
+  if (pin) { pin.style.left = x + '%'; pin.style.top = y + '%'; }
+  const lat = 45.0355 + (y - 50) / 1000;
+  const lon = 38.9750 + (x - 50) / 1000;
+  const latEl = document.getElementById('lat');
+  const lonEl = document.getElementById('lon');
+  if (latEl) latEl.value = lat.toFixed(4);
+  if (lonEl) lonEl.value = lon.toFixed(4);
+  const geo = document.getElementById('geoOut');
+  if (geo) geo.innerHTML = lat.toFixed(4) + '<br>' + lon.toFixed(4);
+  toast('Точка: ' + lat.toFixed(4) + ', ' + lon.toFixed(4));
+}
+
+/* ===== Модерация ===== */
+function sendModeration() {
+  toast('Данные подтверждены и отправлены');
+  go('screen-main');
+}
+
+/* ===== Заявка на вид ===== */
+function sendClaim() {
+  toast('Заявка куратору школы отправлена');
+}
+
+/* ===== Фильтры карты ===== */
+function filterMap(mode, el) {
+  if (!mode) mode = 'my';
+  const sel = document.getElementById('districtFilter').value;
+  document.querySelectorAll('#mapPublic .pin').forEach(p => {
+    let show = true;
+    if (mode === 'my') show = p.dataset.school === '22';
+    else if (mode === 'replace') show = p.dataset.status === 'replace';
+    if (sel !== 'all') {
+      const school = p.dataset.school;
+      if (sel === 'yug') show = show && (school === '22' || school === '7');
+      if (sel === 'prim') show = false;
+    }
+    p.style.display = show ? 'block' : 'none';
+  });
+  const chips = document.querySelectorAll('#screen-map .chip');
+  chips.forEach(c => c.classList.remove('sel'));
+  if (el) el.classList.add('sel');
+  const map = {my: 'Моя школа', all: 'Все школы', replace: 'Требуется замена'};
+  toast('Фильтр: ' + (map[mode] || ''));
+}
+
+/* ===== CSV ===== */
+function exportCSV() {
+  const rows = [
+    ['Показатель', 'Значение'],
+    ['Всего проектов', '42'],
+    ['Всего растений', '318'],
+    ['Нуждаются в уходе', '27'],
+    ['Требуют замены', '9'],
+    ['Школа №22', '14'],
+    ['Школа №7', '11'],
+    ['Школа №15', '9']
+  ];
+  const csv = '\uFEFF' + rows.map(r => r.join(';')).join('\r\n');
+  const blob = new Blob([csv], {type: 'text/csv;charset=utf-8;'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'svodka.csv';
+  a.click();
+  toast('CSV сформирован и скачан');
+}
+</script>
+</body>
+</html>

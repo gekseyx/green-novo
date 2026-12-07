@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Интерактивный прототип — роль «Куратор» (v2)</title>
+<style id="palette">
+:root{
+  --primary:#198754; --secondary:#0d6efd; --tertiary:#6f42c1;
+  --success:#20c997; --warning:#fd7e14; --danger:#dc3545;
+  --light:#f8f9fa; --medium:#adb5bd; --dark:#212529;
+  --bg:#f4f6f8; --card:#fff; --line:#dee2e6; --text:#212529;
+  --muted:#6c757d; --chip:#e9ecef; --accent:var(--primary); --frame:var(--dark);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text)}
+button{font-family:inherit}
+.wrap{max-width:1600px;margin:0 auto;padding:0 16px 80px}
+.top{background:var(--card);border-bottom:1px solid var(--line);padding:14px 0;box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.top .wrap{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.top h1{margin:0;font-size:22px}
+.top p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.zoom{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:12px;padding:6px 10px;background:var(--bg)}
+.zoom b{color:var(--text);min-width:40px;text-align:right;font-weight:600}
+.zoom button{font:inherit;font-size:12px;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:4px 9px;color:var(--text);transition:all .2s}
+.zoom button:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+
+h2.mod{margin:34px 0 4px;font-size:19px;border-bottom:2px solid var(--text);padding-bottom:6px}
+h3.scr{margin:26px 0 4px;font-size:16px}
+h3.scr span{color:var(--muted);font-weight:400;font-size:12px;display:block;margin-top:2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px;align-items:start}
+
+.phone{margin:0 auto;max-width:352px;width:100%;justify-self:center;align-self:start;background:var(--card);
+  border:2px solid var(--frame);border-radius:26px;height:760px;overflow:hidden;
+  box-shadow:0 8px 24px rgba(0,0,0,.08);display:flex;flex-direction:column}
+.phone .bar,.phone .body,.phone .tabs{zoom:var(--ui-zoom,1)}
+.phone .body{flex:1;overflow-y:auto}
+
+.bar{background:var(--card);border-bottom:1px solid var(--line);padding:10px 12px;display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600}
+.bar .back{font-size:18px;color:var(--muted);transition:color .2s}
+.bar .back a{color:inherit;text-decoration:none}
+.bar .back:hover{color:var(--text)}
+.bar .barbtn{margin-left:auto;color:var(--primary);text-decoration:none;border:1px solid var(--primary);border-radius:14px;padding:2px 10px;font-size:12px;font-weight:600;background:none;cursor:pointer}
+.bar .barbtn:hover{background:var(--primary);color:#fff}
+.body{padding:12px 14px 18px}
+
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--card)}
+.tabs a{flex:1;display:flex;align-items:center;justify-content:center;padding:10px 2px;color:var(--muted);text-decoration:none;border-top:2px solid transparent;transition:all .2s}
+.tabs a svg{width:22px;height:22px;display:block;transition:transform .2s}
+.tabs a.on{color:var(--primary);border-top-color:var(--primary)}
+.tabs a.on svg{transform:scale(1.1)}
+
+.fld{margin:10px 0}
+.fld label{display:block;font-size:11px;color:var(--muted);margin-bottom:4px;font-weight:500}
+.fld .inp{border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;min-height:20px;background:var(--light);transition:border-color .2s;width:100%;font-family:inherit}
+.fld .inp:focus{outline:none;border-color:var(--primary)}
+.fld .inp.ghost{color:var(--medium)}
+.fld .inp.sel{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);cursor:pointer}
+.fld .inp.sel .caret{color:var(--muted);font-size:11px;flex:0 0 auto}
+.fld select.inp{appearance:none;-webkit-appearance:none;cursor:pointer;background-color:var(--light);
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%236c757d'/></svg>");
+  background-repeat:no-repeat;background-position:right 12px center;padding-right:32px;}
+
+.chipgroup{display:flex;flex-wrap:wrap}
+.chip{display:inline-block;background:var(--chip);border-radius:20px;padding:6px 12px;font-size:12px;margin:3px 4px 0 0;color:var(--text);cursor:pointer;transition:all .2s;user-select:none;border:1px solid transparent}
+.chip:hover{background:var(--medium);color:#fff}
+.chip.sel{background:var(--primary);color:#fff;border-color:var(--primary)}
+
+.btn{display:block;text-align:center;border-radius:10px;padding:12px;font-size:13.5px;font-weight:600;margin-top:12px;text-decoration:none;transition:all .2s;cursor:pointer;width:100%}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--primary);color:#fff;border:1px solid var(--primary)}
+.btn.pri:hover{background:#146c43;border-color:#146c43}
+.btn.ghost{border:1px solid var(--line);color:var(--text);background:var(--card)}
+.btn.ghost:hover{background:var(--light);border-color:var(--medium)}
+.btn.dis{background:var(--chip);color:var(--muted);border:1px solid var(--line);cursor:not-allowed}
+button.btn{border:0;font-family:inherit}
+button.btn.ghost{border:1px solid var(--line)}
+button.btn.dis{border:1px solid var(--line)}
+.btn.sm{padding:8px;font-size:12px;margin-top:6px}
+
+.row{display:flex;justify-content:space-between;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);font-size:13px;color:inherit;text-decoration:none;cursor:pointer;transition:background .15s}
+.row:hover{background:var(--light)}
+.row:active{background:var(--chip)}
+.row small{color:var(--muted);font-size:11px;display:block;margin-top:2px}
+.row .b{min-width:60px;text-align:right}
+.row.static{cursor:default}
+.row.static:hover{background:none}
+
+.badge{display:inline-block;border-radius:6px;padding:3px 8px;font-size:10px;background:var(--chip);color:var(--text);white-space:nowrap;font-weight:600}
+.badge.d{background:rgba(220,53,69,.1);color:var(--danger);border:1px solid rgba(220,53,69,.3)}
+.badge.o{background:rgba(253,126,20,.1);color:var(--warning);border:1px solid rgba(253,126,20,.3)}
+.badge.p{background:rgba(111,66,193,.1);color:var(--tertiary);border:1px solid rgba(111,66,193,.3)}
+.badge.g{background:rgba(32,201,151,.1);color:#0f9d76;border:1px solid rgba(32,201,151,.3)}
+
+.ph{background:var(--light);border:1px dashed var(--line);border-radius:10px;height:110px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;text-align:center;flex-direction:column;gap:6px}
+.ph.tall{height:160px}
+.thumb{width:64px;height:64px;border-radius:8px;background:var(--light);border:1px solid var(--line);flex:0 0 auto;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;font-size:18px}
+.thumb:hover{border-color:var(--primary);transform:scale(1.05)}
+.flex{display:flex;gap:10px;align-items:center}
+.notice{border-left:3px solid var(--secondary);background:rgba(13,110,253,.05);border-radius:0 8px 8px 0;padding:10px 12px;font-size:12px;color:var(--text);margin:12px 0;line-height:1.4}
+.notice.danger{border-left-color:var(--danger);background:rgba(220,53,69,.05)}
+.notice.ok{border-left-color:var(--success);background:rgba(32,201,151,.06)}
+
+.seg{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;margin:8px 0;background:var(--light)}
+.seg a{flex:1;text-align:center;padding:9px;font-size:12px;text-decoration:none;color:var(--muted);transition:all .2s;cursor:pointer}
+.seg a:hover{color:var(--text)}
+.seg a.on{background:var(--primary);color:#fff;font-weight:600}
+
+.grid2{display:flex;gap:8px;margin-top:8px}
+.grid2>*{flex:1}
+.hint{font-size:11px;color:var(--muted);line-height:1.4}
+.big{font-size:22px;font-weight:700;text-align:center;margin:14px 0;color:var(--dark)}
+
+.switch{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);font-size:13px;gap:8px}
+.tgl{width:40px;height:22px;border-radius:12px;background:var(--chip);border:1px solid var(--line);position:relative;cursor:pointer;flex:0 0 auto;transition:background .2s}
+.tgl::after{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--muted);transition:all .2s}
+.tgl.on{background:var(--primary)}
+.tgl.on::after{left:20px;background:#fff}
+.tgl:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+
+.cell{display:flex;flex-direction:column}
+.cell h3.scr{margin:0 0 8px;font-size:15px;color:var(--dark)}
+
+/* Галерея */
+.gallery-main{height:118px;border-radius:10px;background:var(--light);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);transition:all .15s}
+.gthumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.gthumb{width:36px;height:36px;border-radius:8px;border:2px solid var(--line);background:var(--light);cursor:pointer;font-size:11px;color:var(--muted);padding:0;transition:all .15s;display:flex;align-items:center;justify-content:center}
+.gthumb:hover{border-color:var(--primary)}
+.gthumb.on{border-color:var(--primary);color:var(--primary);font-weight:600;background:#fff}
+.gthumb.add{border-style:dashed;font-size:16px;color:var(--primary)}
+
+/* Timeline */
+.timeline{border-left:2px solid var(--line);margin:8px 0 4px 6px;padding-left:12px}
+.tl{position:relative;padding:0 0 10px;font-size:12px}
+.tl::before{content:'';position:absolute;left:-17px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--primary)}
+.tl small{display:block;color:var(--muted);font-size:10.5px;margin-top:1px}
+
+/* Карта */
+.map{position:relative;height:225px;border-radius:12px;background:linear-gradient(135deg,#e8f3ea,#dbe9f5 60%,#e9eef5);border:1px solid var(--line);overflow:hidden;margin-bottom:8px}
+.map.small{height:140px}
+.map::before{content:'КАРТА ГОРОДА';position:absolute;top:8px;left:10px;font-size:10px;letter-spacing:.12em;color:var(--muted);pointer-events:none}
+.map::after{content:'';position:absolute;inset:0;background:
+  linear-gradient(90deg,transparent 48%,rgba(255,255,255,.65) 48% 52%,transparent 52%),
+  linear-gradient(0deg,transparent 62%,rgba(255,255,255,.65) 62% 66%,transparent 66%);
+  pointer-events:none}
+.marker{position:absolute;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.25);cursor:pointer;padding:0;font-size:0;z-index:2;transition:transform .15s,outline-color .15s}
+.marker:hover{transform:translate(-50%,-50%) scale(1.35);z-index:3}
+.marker.healthy{background:var(--success)}
+.marker.care{background:var(--warning)}
+.marker.replace{background:var(--danger);width:26px;height:26px;animation:pulse 1.6s infinite}
+.marker.project{background:var(--tertiary);width:20px;height:20px;border-radius:3px;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.marker.on{outline:3px solid var(--dark);outline-offset:1px}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(220,53,69,.55)}50%{box-shadow:0 0 0 9px rgba(220,53,69,0)}}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px;font-size:10.5px;color:var(--muted);margin:2px 0 6px}
+.legend .lg{display:inline-flex;align-items:center;cursor:pointer;padding:2px 4px;border-radius:6px;transition:all .15s}
+.legend .lg:hover{background:var(--chip);color:var(--text)}
+.legend .lg.sel{background:var(--chip);color:var(--text);font-weight:600}
+.legend .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px}
+.dot.healthy{background:var(--success)} .dot.care{background:var(--warning)}
+.dot.replace{background:var(--danger)} .dot.project{background:var(--tertiary);border-radius:2px}
+
+.mapinfo{font-size:12px;background:var(--light);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-height:36px;display:flex;align-items:center;gap:4px;flex-wrap:wrap;transition:all .2s}
+.mapinfo.has{border-color:var(--primary);background:rgba(25,135,84,.05)}
+.mapinfo a{color:var(--secondary);font-weight:600;text-decoration:none;cursor:pointer}
+.mapinfo a:hover{text-decoration:underline}
+
+/* QR */
+.qrbox{display:flex;gap:12px;align-items:center;margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--light);cursor:pointer;transition:all .15s}
+.qrbox:hover{border-color:var(--primary);background:#fff}
+.qr{width:84px;height:84px;display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);gap:1px;padding:4px;background:#fff;border:1px solid var(--line);border-radius:6px;flex:0 0 auto}
+.qr i{background:#fff}
+.qr i.b{background:var(--dark)}
+
+/* Полосы */
+.bars{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.bar-row{display:flex;align-items:center;gap:8px;font-size:11px;cursor:pointer;padding:2px;border-radius:6px;transition:background .15s}
+.bar-row:hover{background:var(--chip)}
+.bar-row .lbl{width:66px;color:var(--muted)}
+.bar-row .track{flex:1;height:10px;background:var(--chip);border-radius:5px;overflow:hidden}
+.bar-row .fill{display:block;height:100%;background:var(--primary);border-radius:5px;transition:width .4s}
+.bar-row .val{width:22px;text-align:right;font-weight:600}
+
+/* Напоминания */
+.rem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12.5px;transition:opacity .3s}
+.rem small{color:var(--muted);display:block;font-size:11px;margin-top:2px}
+.rem .actions{display:flex;gap:4px;flex:0 0 auto}
+.rem .mini{font-size:10px;padding:3px 6px;border:1px solid var(--line);background:var(--card);border-radius:6px;cursor:pointer;color:var(--muted);white-space:nowrap}
+.rem .mini:hover{border-color:var(--primary);color:var(--primary)}
+.rem .mini.done:hover{border-color:var(--danger);color:var(--danger)}
+.rem.removing{opacity:0;transform:translateX(20px)}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(90px);background:var(--dark);color:#fff;
+  padding:12px 18px;border-radius:10px;font-size:13px;opacity:0;transition:all .3s;z-index:99;max-width:90vw;
+  box-shadow:0 8px 24px rgba(0,0,0,.3);pointer-events:none;text-align:center;line-height:1.4}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+#toast.err{background:var(--danger)}
+#toast.ok{background:var(--primary)}
+
+.empty{text-align:center;padding:24px 12px;color:var(--muted);font-size:12px;line-height:1.6}
+.empty .big{font-size:34px;margin:0 0 6px}
+
+/* Поля-редакторы */
+.editable{position:relative}
+.edit-row{display:flex;justify-content:space-between;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line);font-size:13px;gap:6px}
+.edit-row .v{font-weight:600;font-size:13px}
+.edit-row .edit-btn{font-size:11px;color:var(--secondary);background:none;border:1px solid var(--line);border-radius:6px;padding:3px 8px;cursor:pointer;transition:all .15s}
+.edit-row .edit-btn:hover{background:var(--secondary);color:#fff;border-color:var(--secondary)}
+.picker{display:none;padding:8px 0 4px}
+.picker.open{display:block;animation:slideDown .2s}
+@keyframes slideDown{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.picker select{width:100%}
+
+.consent-hidden{display:none}
+.photo-size{font-size:10.5px;color:var(--success);margin-top:4px;font-weight:600}
+
+@media(max-width:1580px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1200px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="top"><div class="wrap" style="padding-bottom:14px">
+  <div>
+    <h1>Интерактивный прототип электронной паспортизации школьных зелёных проектов</h1>
+    <p>Роль: куратор. Все экраны связаны, действия меняют состояние.</p>
+  </div>
+  <div class="zoom">
+    <span>Размер интерфейса</span>
+    <button type="button" data-zoom="-1">A−</button>
+    <button type="button" data-zoom="0">A</button>
+    <button type="button" data-zoom="+1">A+</button>
+    <b id="zoomVal">100%</b>
+  </div>
+</div></div>
+
+<div class="wrap"><div class="grid">
+
+  <!-- Э1 -->
+  <div class="cell"><h3 class="scr" id="Э1">1. Вход и выбор роли</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э1">‹</a></span>Вход и выбор роли</div>
+    <div class="body">
+      <div class="seg" data-seg="role">
+        <a href="#Э1" data-role="teacher">Учитель</a>
+        <a href="#Э1" data-role="schoolkid">Школьник</a>
+        <a class="on" href="#Э1" data-role="curator">Куратор</a>
+      </div>
+      <div class="fld"><label>Логин</label><input class="inp" id="loginInput" value="elena_petrova" autocomplete="off"></div>
+      <div class="fld"><label>Пароль</label>
+        <div style="position:relative">
+          <input class="inp" id="passInput" type="password" value="••••••••" autocomplete="off" style="padding-right:56px">
+          <button type="button" id="passToggle" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;font-size:11px;color:var(--secondary);cursor:pointer;font-weight:600">Показать</button>
+        </div>
+      </div>
+      <a class="btn pri" id="loginBtn" href="#Э2">Войти</a>
+      <button class="btn ghost" id="registerBtn" type="button">Регистрация школы</button>
+      <div class="notice" id="roleHint">Роль задаёт права: учитель и класс — только своя школа, куратор — заявки своей школы.</div>
+      <div class="hint" style="text-align:center;margin-top:6px"><a href="#Э1" id="forgotLink" style="color:var(--secondary);text-decoration:none">Забыли пароль?</a></div>
+    </div>
+    <div class="tabs" data-tab="mod"></div>
+  </div></div>
+
+  <!-- Э2 -->
+  <div class="cell"><h3 class="scr" id="Э2">2. Очередь модерации</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э1">‹</a></span>Очередь модерации</div>
+    <div class="body">
+      <div class="chipgroup" data-group="modfilter">
+        <span class="chip sel" data-val="all">Все <span data-count="all">4</span></span>
+        <span class="chip" data-val="wait">На модерации <span data-count="wait">2</span></span>
+        <span class="chip" data-val="stuck">Зависшие <span data-count="stuck">1</span></span>
+        <span class="chip" data-val="draft">Черновики <span data-count="draft">1</span></span>
+      </div>
+      <div id="modList"></div>
+      <div class="notice">Показаны только карточки своей школы. Карточки, ожидающие более 48 часов, помечены «зависла».</div>
+    </div>
+    <div class="tabs" data-tab="mod"></div>
+  </div></div>
+
+  <!-- Э3 -->
+  <div class="cell"><h3 class="scr" id="Э3">3. Проверка карточки</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э2">‹</a></span><span id="cardTitle">Проверка карточки</span></div>
+    <div class="body">
+      <div class="gallery-main" id="mainPhoto">🌳 Фото · 12.04.2026 (посадка)</div>
+      <div class="gthumbs" id="galleryThumbs">
+        <button class="gthumb on" data-cap="🌳 Фото · 12.04.2026 (посадка)">1</button>
+        <button class="gthumb" data-cap="🌳 Фото · 12.05.2026">2</button>
+        <button class="gthumb" data-cap="🌳 Фото · 12.09.2026">3</button>
+        <button class="gthumb" data-cap="🌳 Фото · 10.11.2026">4</button>
+        <button class="gthumb add" id="addPhotoBtn" title="Добавить фото">+</button>
+      </div>
+      <div class="photo-size">✓ Сжатие на устройстве: 4.8 МБ → 280 КБ</div>
+
+      <div class="switch">Согласие на фото с детьми
+        <span class="tgl on" id="consentTgl" role="switch" aria-checked="true" tabindex="0"></span>
+      </div>
+      <div class="hint consent-hidden" id="consentHint" style="color:var(--danger);margin-top:6px">Без согласия родителей фото не публикуется.</div>
+
+      <div class="edit-row" data-edit="geo">
+        <div>Геометка<br><span class="v" id="geoVal">45.0355, 38.9750</span></div>
+        <button class="edit-btn" type="button">Изменить</button>
+      </div>
+      <div class="picker" id="geoPicker"><div class="hint" style="margin-bottom:4px">Кликните на карте, чтобы поставить точку</div>
+        <div class="map small" id="geoMap"><div class="marker replace" id="geoMarker" style="left:50%;top:50%"></div></div>
+      </div>
+
+      <div class="edit-row" data-edit="species">
+        <div>Вид<br><span class="v" id="speciesVal">Клён остролистный</span></div>
+        <button class="edit-btn" type="button">Изменить</button>
+      </div>
+      <div class="picker" id="speciesPicker"><select class="inp" id="speciesSelect"></select></div>
+
+      <div class="edit-row" data-edit="status">
+        <div>Статус<br><span class="v" id="statusVal"><span class="badge">Здоровое</span></span></div>
+        <button class="edit-btn" type="button">Изменить</button>
+      </div>
+      <div class="picker" id="statusPicker"><select class="inp" id="statusSelect"></select></div>
+
+      <div class="edit-row static"><div>Дата кронирования</div><div class="v">10.03.2026</div></div>
+      <div class="edit-row static"><div>Дата полива</div><div class="v">28.11.2026</div></div>
+      <div class="edit-row static"><div>Дата удобрений</div><div class="v">05.09.2026</div></div>
+
+      <div class="hint" style="margin-top:12px;font-weight:600;color:var(--text)">История изменений</div>
+      <div class="timeline">
+        <div class="tl">Создана карточка · 8 «А»<small>01.12.2026 10:12</small></div>
+        <div class="tl">Статус → «Нуждается в уходе» · Е. Петрова<small>02.12.2026 14:05</small></div>
+        <div class="tl">Статус → «Здоровое» · Е. Петрова<small>28.11.2026 09:40</small></div>
+      </div>
+
+      <div class="grid2">
+        <button class="btn pri" id="approveBtn" type="button">Одобрить</button>
+        <a class="btn ghost" href="#Э4">Отклонить</a>
+      </div>
+    </div>
+    <div class="tabs" data-tab="mod"></div>
+  </div></div>
+
+  <!-- Э4 -->
+  <div class="cell"><h3 class="scr" id="Э4">4. Отклонение: причина и комментарий</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э3">‹</a></span>Отклонение</div>
+    <div class="body">
+      <div class="fld">
+        <label>Причина (обязательно)</label>
+        <div class="chipgroup" data-group="reason" data-gate="rejectBtn" data-hide="reasonHint">
+          <span class="chip" data-val="photo">Плохое фото</span>
+          <span class="chip" data-val="place">Неточно место</span>
+          <span class="chip" data-val="species">Не тот вид</span>
+        </div>
+      </div>
+      <div class="fld"><label>Комментарий автору</label>
+        <textarea class="inp" id="rejectComment" rows="3" style="resize:vertical">Ствол в тени, переснимите при дневном свете</textarea>
+      </div>
+      <button class="btn pri dis" id="rejectBtn" type="button" disabled>Вернуть автору</button>
+      <a class="btn ghost" href="#Э3">Назад</a>
+      <div class="hint" id="reasonHint" style="color:var(--danger);margin-top:8px">Выберите причину, чтобы отправить.</div>
+    </div>
+    <div class="tabs" data-tab="mod"></div>
+  </div></div>
+
+  <!-- Э5 -->
+  <div class="cell"><h3 class="scr" id="Э5">5. Очередь заявок куратора</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э1">‹</a></span>Очередь заявок</div>
+    <div class="body">
+      <div class="chipgroup" data-group="reqfilter">
+        <span class="chip sel" data-val="all">Все <span data-count="rall">3</span></span>
+        <span class="chip" data-val="new">Новые виды <span data-count="rnew">1</span></span>
+        <span class="chip" data-val="fix">Исправления <span data-count="rfix">2</span></span>
+      </div>
+      <div id="reqList"></div>
+      <div class="notice">Видны заявки только своей школы. Куратор добавляет вид в справочник или отклоняет заявку.</div>
+    </div>
+    <div class="tabs" data-tab="req"></div>
+  </div></div>
+
+  <!-- Э6 -->
+  <div class="cell"><h3 class="scr" id="Э6">6. Решение по заявке</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э5">‹</a></span>Решение по заявке</div>
+    <div class="body">
+      <div class="ph" style="height:88px">📷 Фото от учителя</div>
+      <div class="row static"><div>Заявка</div><div class="b" id="reqName">—</div></div>
+      <div class="row static"><div>Автор</div><div class="b" id="reqAuthor">—</div></div>
+      <div class="row static"><div>Проблема</div><div class="b" id="reqProblem">—</div></div>
+      <div class="fld"><label>Латинское название</label><input class="inp" id="reqLatin" value="Populus pyramidalis"></div>
+      <div class="fld"><label>Заметка по поливу</label><input class="inp" id="reqWater" value="Полив 2 раза в неделю"></div>
+      <div class="grid2">
+        <button class="btn pri" id="reqApprove" type="button">Одобрить</button>
+        <button class="btn ghost" id="reqReject" type="button">Отклонить</button>
+      </div>
+      <div class="notice">При одобрении: запись в ВИД_РАСТЕНИЯ → карточка автора получает вид → в ИСТОРИЯ_ИЗМЕНЕНИЙ пишется смена поля id_вида.</div>
+    </div>
+    <div class="tabs" data-tab="req"></div>
+  </div></div>
+
+  <!-- Э7 -->
+  <div class="cell"><h3 class="scr" id="Э7">7. Публичная карта</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э1">‹</a></span>Публичная карта</div>
+    <div class="body">
+      <div class="map" id="cityMap"></div>
+      <div class="legend" id="mapLegend">
+        <span class="lg" data-leg="healthy"><i class="dot healthy"></i>здоровое</span>
+        <span class="lg" data-leg="care"><i class="dot care"></i>нужен уход</span>
+        <span class="lg" data-leg="replace"><i class="dot replace"></i>требуется замена</span>
+        <span class="lg" data-leg="project"><i class="dot project"></i>проект</span>
+      </div>
+      <div class="mapinfo" id="mapInfo">Нажмите на метку, чтобы открыть карточку.</div>
+
+      <div class="fld"><label>Район</label>
+        <select class="inp f-district">
+          <option value="all">Все районы</option>
+          <option value="prim">Приморский</option>
+          <option value="yuzh">Южный</option>
+          <option value="centr">Центральный</option>
+        </select></div>
+      <div class="fld"><label>Школа</label>
+        <select class="inp f-school">
+          <option value="all">Все школы</option>
+          <option value="22">№22</option>
+          <option value="15">№15</option>
+          <option value="7">№7</option>
+        </select></div>
+      <div class="fld"><label>Вид растения</label>
+        <select class="inp f-species">
+          <option value="all">Все виды</option>
+          <option value="klen">Клён</option>
+          <option value="bereza">Берёза</option>
+          <option value="topol">Тополь</option>
+          <option value="tyulpan">Тюльпан</option>
+        </select></div>
+      <div class="chipgroup" data-group="status">
+        <span class="chip sel" data-val="all">Все</span>
+        <span class="chip" data-val="healthy">Здоровое</span>
+        <span class="chip" data-val="care">Нужен уход</span>
+        <span class="chip" data-val="replace">Требуется замена</span>
+        <span class="chip" data-val="project">Проекты</span>
+      </div>
+      <div class="flex" style="justify-content:space-between;margin-top:8px;font-size:11px;color:var(--muted)">
+        <span id="mapCount">Показано 14 из 14</span>
+        <button class="mini" id="resetMap" type="button" style="font-size:10px;padding:3px 6px;border:1px solid var(--line);background:var(--card);border-radius:6px;cursor:pointer;color:var(--muted)">Сбросить фильтры</button>
+      </div>
+      <a class="btn ghost" href="#Э8">Открыть списком</a>
+    </div>
+    <div class="tabs" data-tab="map"></div>
+  </div></div>
+
+  <!-- Э8 -->
+  <div class="cell"><h3 class="scr" id="Э8">8. Список объектов (фолбэк)</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э7">‹</a></span>Список объектов</div>
+    <div class="body">
+      <div class="fld"><label>Поиск</label>
+        <input class="inp f-q" type="search" placeholder="улица, школа, вид…">
+      </div>
+      <div class="fld"><label>Район</label>
+        <select class="inp f-district">
+          <option value="all">Все районы</option>
+          <option value="prim">Приморский</option>
+          <option value="yuzh">Южный</option>
+          <option value="centr">Центральный</option>
+        </select></div>
+      <div class="fld"><label>Статус</label>
+        <select class="inp f-status">
+          <option value="all">Все статусы</option>
+          <option value="healthy">Здоровое</option>
+          <option value="care">Нуждается в уходе</option>
+          <option value="replace">Требуется замена</option>
+          <option value="project">Проекты</option>
+        </select></div>
+      <div id="objList"></div>
+      <div class="hint" id="listCount" style="margin-top:8px">Показано 14 из 14</div>
+      <div class="notice">Экран открывается, если карта не загрузилась. Фильтры синхронизированы с картой.</div>
+    </div>
+    <div class="tabs" data-tab="map"></div>
+  </div></div>
+
+  <!-- Э9 -->
+  <div class="cell"><h3 class="scr" id="Э9">9. Публичная карточка</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э7">‹</a></span>Публичная карточка</div>
+    <div class="body">
+      <div class="big" style="font-size:18px" id="pubName">Берёза №14</div>
+      <div style="text-align:center;margin-bottom:8px"><span class="badge d" id="pubStatus">Требуется замена</span></div>
+      <div class="row static"><div>Школа</div><div class="b" id="pubSchool">№22, Южный район</div></div>
+      <div class="row static"><div>Посажено</div><div class="b" id="pubPlanted">апрель 2024</div></div>
+      <div class="row"><div>Проект</div><div class="b"><a href="#Э12" style="color:var(--secondary);font-weight:600;text-decoration:none">Аллея выпускников →</a></div></div>
+      <div class="flex" style="margin-top:8px" id="pubGallery">
+        <div class="thumb" data-cap="Фото · 05.2024" title="05.2024">🌱</div>
+        <div class="thumb" data-cap="Фото · 10.2024" title="10.2024">🌿</div>
+        <div class="thumb" data-cap="Фото · 06.2026" title="06.2026">🌳</div>
+      </div>
+      <div class="hint" style="margin-top:6px" id="pubGalleryHint">Галерея с датами: 05.2024 · 10.2024 · 06.2026</div>
+
+      <div class="qrbox" id="qrBoxClick" title="Скопировать ссылку">
+        <div class="qr" id="qrBox"></div>
+        <div>
+          <div class="hint">QR и короткая ссылка — нажмите, чтобы скопировать</div>
+          <div style="font-weight:700;font-size:14px">eco.city/p/b14</div>
+          <div class="hint">Табличка у растения</div>
+        </div>
+      </div>
+
+      <div class="notice">Без имён детей, классов и личных данных. Только публичные поля: вид, школа, статус, фото с подтверждённым согласием.</div>
+    </div>
+    <div class="tabs" data-tab="map"></div>
+  </div></div>
+
+  <!-- Э10 -->
+  <div class="cell"><h3 class="scr" id="Э10">10. Сводка и выгрузка CSV</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э1">‹</a></span>Сводка</div>
+    <div class="body">
+      <div class="row static"><div>Всего растений</div><div class="b"><span class="badge" id="sumTotal">0</span></div></div>
+      <div class="row static"><div>Проектов</div><div class="b"><span class="badge p" id="sumProjects">0</span></div></div>
+      <div class="row static"><div>«Нужен уход»</div><div class="b"><span class="badge o" id="sumCare">0</span></div></div>
+      <div class="row static"><div>«Требуется замена»</div><div class="b"><span class="badge d" id="sumReplace">0</span></div></div>
+
+      <div class="fld"><label>Фильтр: район</label>
+        <select class="inp" id="sumDistrict">
+          <option value="all">Все районы</option>
+          <option value="prim">Приморский</option>
+          <option value="yuzh">Южный</option>
+          <option value="centr">Центральный</option>
+        </select></div>
+
+      <div class="hint" style="margin-top:10px;font-weight:600;color:var(--text)">Распределение по школам</div>
+      <div class="bars" id="sumBars"></div>
+
+      <div class="fld"><label>Период</label>
+        <div class="grid2">
+          <input class="inp" type="date" id="periodFrom" value="2026-09-01">
+          <input class="inp" type="date" id="periodTo" value="2026-12-03">
+        </div>
+      </div>
+      <div class="fld"><label>Формат</label><div class="inp sel"><span>CSV</span><span class="caret">▾</span></div></div>
+      <button class="btn pri" id="csvBtn" type="button">Скачать отчёт (CSV)</button>
+      <div class="hint">Числа сводки совпадают с каталогом. Файл открывается в Excel.</div>
+    </div>
+    <div class="tabs" data-tab="sum"></div>
+  </div></div>
+
+  <!-- Э11 -->
+  <div class="cell"><h3 class="scr" id="Э11">11. Уведомления и напоминания</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э1">‹</a></span>Уведомления</div>
+    <div class="body">
+      <div class="switch">Push-уведомления<span class="tgl on" data-channel="push" role="switch" aria-checked="true" tabindex="0"></span></div>
+      <div class="switch">Email<span class="tgl on" data-channel="email" role="switch" aria-checked="true" tabindex="0"></span></div>
+
+      <div class="hint" style="margin-top:12px;font-weight:600;color:var(--text)">Ближайшие напоминания</div>
+      <div id="remList"></div>
+
+      <button class="btn pri" id="testNotify" type="button">Отправить тестовое уведомление</button>
+      <button class="btn ghost" id="addReminder" type="button">+ Добавить напоминание</button>
+      <div class="hint">Уведомления о новых карточках на модерации, заявках и ошибках.</div>
+    </div>
+    <div class="tabs" data-tab="bell"></div>
+  </div></div>
+
+  <!-- Э12 -->
+  <div class="cell"><h3 class="scr" id="Э12">12. Паспорт проекта</h3>
+  <div class="phone">
+    <div class="bar"><span class="back"><a href="#Э9">‹</a></span>Паспорт проекта</div>
+    <div class="body">
+      <div class="big" style="font-size:17px">«Аллея выпускников»</div>
+      <div style="text-align:center;margin-bottom:8px"><span class="badge o" id="projStatusBadge">в работе</span></div>
+      <div class="row static"><div>Школа</div><div class="b">№22, Южный</div></div>
+      <div class="row static"><div>Участники</div><div class="b">8 «А»</div></div>
+      <div class="row static"><div>Период</div><div class="b">09.2025 — 05.2026</div></div>
+      <div class="row static"><div>Растений</div><div class="b">3</div></div>
+      <div class="row static"><div>Нуждаются в уходе</div><div class="b"><span class="badge o">1</span></div></div>
+
+      <div class="hint" style="margin-top:12px;font-weight:600;color:var(--text)">Фото «до / после»</div>
+      <div class="grid2">
+        <div class="ph" data-cap="🌱 До · 09.2025" style="cursor:pointer" onclick="this.textContent=this.textContent.includes('До')?'🌱 До · 09.2025 (нажмите)':'🌱 До · 09.2025'">🌱 До · 09.2025</div>
+        <div class="ph" data-cap="🌳 После · 06.2026" style="cursor:pointer" onclick="this.textContent=this.textContent.includes('После')?'🌳 После · 06.2026 (нажмите)':'🌳 После · 06.2026'">🌳 После · 06.2026</div>
+      </div>
+
+      <div class="hint" style="margin-top:12px;font-weight:600;color:var(--text)">Растения проекта</div>
+      <a class="row" href="#Э9"><div>Клён №3</div><div class="b"><span class="badge g">Здоровое</span></div></a>
+      <a class="row" href="#Э9"><div>Берёза №14</div><div class="b"><span class="badge d">Требуется замена</span></div></a>
+      <a class="row" href="#Э9"><div>Клён №8</div><div class="b"><span class="badge g">Здоровое</span></div></a>
+
+      <div class="fld" style="margin-top:12px"><label>Статус проекта</label>
+        <div class="chipgroup" data-group="projstatus">
+          <span class="chip sel" data-val="work">в работе</span>
+          <span class="chip" data-val="done">завершён</span>
+          <span class="chip" data-val="care">нужен уход</span>
+        </div>
+      </div>
+      <div class="hint">Счётчики совпадают со списком растений.</div>
+    </div>
+    <div class="tabs" data-tab="map"></div>
+  </div></div>
+
+</div>
+
+<div class="notice" style="margin-top:40px; max-width:880px;">
+<b>Всё кликабельно и связано состоянием:</b> логин валидируется; карточка модерации открывает именно себя; одобрение/отклонение убирает её из очереди; заявка подгружает данные; вид и статус редактируются из справочников (22 вида, 4 статуса); геометка ставится кликом по мини-карте; галерея листается и пополняется; QR копирует ссылку; фильтры карты и списка синхронизированы, легенда и полосы сводки кликабельны; CSV скачивается; напоминания откладываются/закрываются; статус проекта меняется.
+</div></div>
+
+<div id="toast"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(s,r){ return (r||document).querySelector(s); };
+  var $$ = function(s,r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+
+  /* ========== Toast ========== */
+  var toastTimer = null;
+  function toast(msg, kind){
+    var t = $('#toast');
+    t.textContent = msg;
+    t.className = kind || '';
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('show'); }, 2600);
+  }
+  window.__toast = toast;
+
+  /* ========== Zoom ========== */
+  var steps = [0.85,0.9,1,1.1,1.2,1.3,1.4], zi = 2;
+  var zoomVal = $('#zoomVal');
+  function applyZoom(){
+    document.documentElement.style.setProperty('--ui-zoom', steps[zi]);
+    zoomVal.textContent = Math.round(steps[zi]*100) + '%';
+  }
+  $$('[data-zoom]').forEach(function(b){
+    b.addEventListener('click', function(){
+      var d = b.getAttribute('data-zoom');
+      zi = d === '0' ? 2 : Math.min(steps.length-1, Math.max(0, zi + (d === '+1' ? 1 : -1)));
+      applyZoom();
+    });
+  });
+  applyZoom();
+
+  /* ========== Нижние вкладки ========== */
+  var TABS = {
+    mod:  { href:'#Э2',  label:'Модерация',  icon:'<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
+    req:  { href:'#Э5',  label:'Заявки',     icon:'<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>' },
+    map:  { href:'#Э7',  label:'Карта',      icon:'<path d="M9 4.5 3.5 6.5v13L9 17.5l6 2 5.5-2v-13l-5.5 2-6-2Z"/><path d="M9 4.5v13"/><path d="M15 6.5v13"/>' },
+    sum:  { href:'#Э10', label:'Сводка',     icon:'<line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line>' },
+    bell: { href:'#Э11', label:'Уведомления',icon:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>' }
+  };
+  $$('.tabs[data-tab]').forEach(function(el){
+    var active = el.getAttribute('data-tab');
+    el.innerHTML = Object.keys(TABS).map(function(k){
+      var t = TABS[k];
+      return '<a class="' + (k === active ? 'on' : '') + '" href="' + t.href + '" title="' + t.label + '" aria-label="' + t.label + '">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + t.icon + '</svg></a>';
+    }).join('');
+  });
+
+  /* ========== Справочники ========== */
+  var DISTRICTS = { prim:'Приморский', yuzh:'Южный', centr:'Центральный' };
+  var SPECIES_KEYS = { klen:'Клён', bereza:'Берёза', topol:'Тополь', tyulpan:'Тюльпан', proekt:'—' };
+  var STATUS = {
+    healthy: { label:'Здоровое', cls:'g' },
+    sick:    { label:'Болеет', cls:'o' },
+    care:    { label:'Нуждается в уходе', cls:'o' },
+    replace: { label:'Требуется замена', cls:'d' },
+    project: { label:'Проект', cls:'p' }
+  };
+  var STATUS_LIST = ['healthy','sick','care','replace'];
+
+  var SPECIES_DICT = [
+    'Клён остролистный (Acer platanoides)',
+    'Берёза повислая (Betula pendula)',
+    'Тополь пирамидальный (Populus pyramidalis)',
+    'Тюльпан (Tulipa)',
+    'Липа мелколистная (Tilia cordata)',
+    'Каштан конский (Aesculus hippocastanum)',
+    'Дуб черешчатый (Quercus robur)',
+    'Ясень обыкновенный (Fraxinus excelsior)',
+    'Вяз гладкий (Ulmus laevis)',
+    'Робиния лжеакация (Robinia pseudoacacia)',
+    'Платан клёнолистный (Platanus × acerifolia)',
+    'Кипарис вечнозелёный (Cupressus sempervirens)',
+    'Туя западная (Thuja occidentalis)',
+    'Самшит вечнозелёный (Buxus sempervirens)',
+    'Форзиция (Forsythia)',
+    'Сирень обыкновенная (Syringa vulgaris)',
+    'Спирея (Spiraea)',
+    'Барбарис (Berberis)',
+    'Бирючина (Ligustrum)',
+    'Гледичия трёхколючковая (Gleditsia triacanthos)',
+    'Софора японская (Styphnolobium japonicum)',
+    'Магнолия (Magnolia)'
+  ];
+
+  /* ========== Объекты карты/списка ========== */
+  var OBJECTS = [
+    { id:'p1', type:'plant', name:'Клён №3', school:'22', district:'yuzh', species:'klen', status:'healthy', planted:'12.04.2025', addr:'ул. Красная, 1', x:25, y:35 },
+    { id:'p2', type:'plant', name:'Берёза №14', school:'22', district:'yuzh', species:'bereza', status:'replace', planted:'05.2024', addr:'двор школы №22', x:40, y:62 },
+    { id:'p3', type:'plant', name:'Тюльпаны (клумба)', school:'15', district:'prim', species:'tyulpan', status:'care', planted:'09.2026', addr:'ул. Набережная, 8', x:72, y:30 },
+    { id:'p4', type:'plant', name:'Тополь №7', school:'7', district:'centr', species:'topol', status:'healthy', planted:'04.2023', addr:'ул. Ленина, 12', x:55, y:20 },
+    { id:'p5', type:'plant', name:'Клён №5', school:'15', district:'prim', species:'klen', status:'care', planted:'10.2025', addr:'ул. Набережная, 8', x:80, y:55 },
+    { id:'p6', type:'plant', name:'Берёза №2', school:'7', district:'centr', species:'bereza', status:'healthy', planted:'04.2022', addr:'ул. Ленина, 12', x:50, y:76 },
+    { id:'p7', type:'plant', name:'Клён №8', school:'22', district:'yuzh', species:'klen', status:'healthy', planted:'11.2025', addr:'ул. Красная, 1', x:30, y:52 },
+    { id:'p8', type:'plant', name:'Берёза №9', school:'15', district:'prim', species:'bereza', status:'replace', planted:'05.2024', addr:'ул. Набережная, 8', x:68, y:72 },
+    { id:'p9', type:'plant', name:'Липа №4', school:'22', district:'yuzh', species:'klen', status:'sick', planted:'04.2023', addr:'ул. Красная, 1', x:36, y:28 },
+    { id:'p10', type:'plant', name:'Тополь №11', school:'7', district:'centr', species:'topol', status:'care', planted:'04.2022', addr:'ул. Ленина, 12', x:60, y:60 },
+    { id:'pr1', type:'project', name:'Аллея выпускников', school:'22', district:'yuzh', species:'proekt', status:'project', planted:'—', addr:'ул. Красная, 1', x:34, y:44 },
+    { id:'pr2', type:'project', name:'Сад Победы', school:'15', district:'prim', species:'proekt', status:'project', planted:'—', addr:'ул. Набережная, 8', x:75, y:24 },
+    { id:'pr3', type:'project', name:'Клумба у входа', school:'7', district:'centr', species:'proekt', status:'project', planted:'—', addr:'ул. Ленина, 12', x:52, y:40 },
+    { id:'pr4', type:'project', name:'Берёзовая роща', school:'22', district:'yuzh', species:'proekt', status:'project', planted:'—', addr:'ул. Красная, 1', x:44, y:34 }
+  ];
+
+  /* ========== Очереди модерации и заявок ========== */
+  var moderationItems = [
+    { id:'m1', name:'Клён №3', author:'8 «А»', date:'01.12.2026 · 10:12', status:'wait', species:'Клён остролистный (Acer platanoides)', coords:'45.0355, 38.9750', consent:true },
+    { id:'m2', name:'Тюльпан, клумба у столовой', author:'7 «Б»', date:'29.11.2026 · 09:20', status:'stuck', species:'Тюльпан (Tulipa)', coords:'45.0344, 38.9712', consent:true },
+    { id:'m3', name:'Берёза №14', author:'8 «А»', date:'—', status:'draft', species:'Берёза повислая (Betula pendula)', coords:'45.0360, 38.9760', consent:true },
+    { id:'m4', name:'Клён №8', author:'7 «Б»', date:'02.12.2026 · 08:40', status:'wait', species:'Клён остролистный (Acer platanoides)', coords:'45.0350, 38.9740', consent:true }
+  ];
+  var requests = [
+    { id:'r1', type:'new', name:'Тополь пирамидальный', author:'8 «А»', problem:'Новый вид', latin:'Populus pyramidalis', water:'Полив 2 раза в неделю' },
+    { id:'r2', type:'fix', name:'Клён №3', author:'Елена, учитель', problem:'Вид определён неверно', latin:'Acer platanoides', water:'Полив 1 раз в неделю' },
+    { id:'r3', type:'fix', name:'Берёза №14', author:'7 «Б»', problem:'Вид определён неверно', latin:'Betula pendula', water:'Полив 2 раза в неделю' }
+  ];
+
+  var state = {
+    currentRole:'curator',
+    currentModItem:null,
+    currentRequest:null,
+    filters:{ district:'all', school:'all', species:'all', status:'all', q:'' },
+    reminders:[
+      { id:'rem1', text:'Новая карточка на модерации: Клён №3', when:'сегодня, 14:20', badge:'модерация', cls:'o' },
+      { id:'rem2', text:'Заявка на новый вид: Тополь пирамидальный', when:'сегодня, 11:05', badge:'заявка', cls:'o' },
+      { id:'rem3', text:'Карточка зависла >48ч: Берёза №14', when:'вчера', badge:'зависла', cls:'d' }
+    ]
+  };
+
+  /* ========== Вход (Э1) ========== */
+  var roleHints = {
+    teacher:'Учитель видит и редактирует только объекты своей школы. Учётная запись одна на класс.',
+    schoolkid:'Школьник работает под учётной записью класса — без личных данных.',
+    curator:'Куратор рассматривает заявки на новые виды и исправления, ведёт справочник.'
+  };
+  $$('.seg[data-seg="role"] a').forEach(function(a){
+    a.addEventListener('click', function(e){
+      e.preventDefault();
+      $$('.seg[data-seg="role"] a').forEach(function(x){ x.classList.remove('on'); });
+      a.classList.add('on');
+      state.currentRole = a.dataset.role;
+      $('#roleHint').textContent = roleHints[state.currentRole];
+    });
+  });
+  var passToggled = false;
+  $('#passToggle').addEventListener('click', function(){
+    passToggled = !passToggled;
+    var p = $('#passInput');
+    if(passToggled){ p.type = 'text'; p.value = 'ecopass2026'; this.textContent = 'Скрыть'; }
+    else { p.type = 'password'; p.value = '••••••••'; this.textContent = 'Показать'; }
+  });
+  $('#loginBtn').addEventListener('click', function(e){
+    var login = $('#loginInput').value.trim();
+    var pass = $('#passInput').value.trim();
+    if(!login){ e.preventDefault(); toast('Введите логин', 'err'); return; }
+    if(!pass){ e.preventDefault(); toast('Введите пароль', 'err'); return; }
+    toast('Вход выполнен. Роль: ' + ({teacher:'учитель',schoolkid:'школьник',curator:'куратор'})[state.currentRole], 'ok');
+  });
+  $('#registerBtn').addEventListener('click', function(){
+    toast('Регистрация школы: заявка отправлена администратору (демо)', 'ok');
+  });
+  $('#forgotLink').addEventListener('click', function(e){
+    e.preventDefault();
+    toast('Ссылка восстановления отправлена на email школы (демо)');
+  });
+
+  /* ========== Модерация (Э2) ========== */
+  function renderModeration(){
+    var list = $('#modList');
+    var filter = $('.chipgroup[data-group="modfilter"] .chip.sel').dataset.val;
+    var visible = moderationItems.filter(function(it){
+      return filter === 'all' || (filter === 'wait' && (it.status === 'wait' || it.status === 'stuck')) || it.status === filter;
+    });
+    if(!visible.length){
+      list.innerHTML = '<div class="empty"><div class="big">🌿</div>Очередь пуста.<br>Все карточки обработаны.</div>';
+    } else {
+      list.innerHTML = visible.map(function(it){
+        var badge = it.status === 'wait' ? '<span class="badge o">на модерации</span>'
+                  : it.status === 'stuck' ? '<span class="badge d">зависла</span>'
+                  : '<span class="badge">черновик</span>';
+        var sub = it.date === '—' ? 'дорабатывается автором' : 'отправлена ' + it.date.split(' · ')[0];
+        return '<a class="row" href="#Э3" data-modid="' + it.id + '">' +
+          '<div>' + escapeHtml(it.name) + ' · ' + it.author + '<small>' + sub + '</small></div>' +
+          '<div class="b">' + badge + '</div></a>';
+      }).join('');
+    }
+    // counts
+    var counts = { all:moderationItems.length, wait:0, stuck:0, draft:0 };
+    moderationItems.forEach(function(it){
+      if(it.status === 'wait') counts.wait++;
+      else if(it.status === 'stuck') counts.stuck++;
+      else if(it.status === 'draft') counts.draft++;
+    });
+    $$('[data-count]').forEach(function(el){
+      var k = el.dataset.count;
+      if(k in counts) el.textContent = counts[k];
+    });
+    // click handlers
+    $$('#modList .row').forEach(function(row){
+      row.addEventListener('click', function(){
+        state.currentModItem = moderationItems.find(function(x){ return x.id === row.dataset.modid; });
+        fillCardScreen();
+      });
+    });
+  }
+
+  function fillCardScreen(){
+    var it = state.currentModItem;
+    if(!it) return;
+    $('#cardTitle').textContent = 'Проверка: ' + it.name;
+    $('#speciesVal').textContent = it.species;
+    var st = pickStatusForSpecies(it.species);
+    $('#statusVal').innerHTML = '<span class="badge ' + STATUS[st].cls + '">' + STATUS[st].label + '</span>';
+    $('#geoVal').textContent = it.coords;
+    // consent
+    var tgl = $('#consentTgl');
+    tgl.classList.toggle('on', it.consent);
+    tgl.setAttribute('aria-checked', it.consent ? 'true' : 'false');
+    updateConsent();
+    // select values
+    $('#speciesSelect').value = it.species;
+    $('#statusSelect').value = st;
+    // geo marker position (approx)
+    var parts = it.coords.split(',');
+    var gx = 50, gy = 50;
+    if(parts.length === 2){
+      gx = Math.min(90, Math.max(10, ((parseFloat(parts[1]) - 38.97) / 0.01) * 100));
+      gy = Math.min(90, Math.max(10, ((45.036 - parseFloat(parts[0])) / 0.003) * 100));
+    }
+    var gm = $('#geoMarker'); if(gm){ gm.style.left = gx + '%'; gm.style.top = gy + '%'; }
+  }
+  function pickStatusForSpecies(species){
+    if(/Берёза/.test(species)) return 'replace';
+    if(/Тюльпан/.test(species)) return 'care';
+    return 'healthy';
+  }
+
+  // Фильтр модерации
+  $('.chipgroup[data-group="modfilter"]').addEventListener('click', function(e){
+    var chip = e.target.closest('.chip');
+    if(!chip) return;
+    $$('.chip', this).forEach(function(c){ c.classList.remove('sel'); });
+    chip.classList.add('sel');
+    renderModeration();
+  });
+
+  /* ========== Карточка (Э3) ========== */
+  // Заполнить селекты
+  (function(){
+    var ss = $('#speciesSelect');
+    ss.innerHTML = SPECIES_DICT.map(function(s){ return '<option value="' + escapeAttr(s) + '">' + escapeHtml(s) + '</option>'; }).join('');
+    ss.addEventListener('change', function(){
+      $('#speciesVal').textContent = ss.value;
+      toast('Вид обновлён: ' + ss.value, 'ok');
+    });
+    var st = $('#statusSelect');
+    st.innerHTML = STATUS_LIST.map(function(k){ return '<option value="' + k + '">' + STATUS[k].label + '</option>'; }).join('');
+    st.addEventListener('change', function(){
+      var k = st.value;
+      $('#statusVal').innerHTML = '<span class="badge ' + STATUS[k].cls + '">' + STATUS[k].label + '</span>';
+      toast('Статус обновлён: ' + STATUS[k].label, 'ok');
+    });
+  })();
+
+  // Редактируемые поля
+  $$('[data-edit]').forEach(function(row){
+    row.querySelector('.edit-btn').addEventListener('click', function(){
+      var key = row.dataset.edit;
+      var picker = $('#' + key + 'Picker');
+      if(picker) picker.classList.toggle('open');
+    });
+  });
+  // Геометка по клику
+  var geoMap = $('#geoMap');
+  if(geoMap){
+    geoMap.addEventListener('click', function(e){
+      var rect = geoMap.getBoundingClientRect();
+      var x = Math.max(4, Math.min(96, (e.clientX - rect.left) / rect.width * 100));
+      var y = Math.max(6, Math.min(94, (e.clientY - rect.top) / rect.height * 100));
+      var gm = $('#geoMarker');
+      gm.style.left = x + '%'; gm.style.top = y + '%';
+      var lat = (45.036 - (y / 100) * 0.004).toFixed(4);
+      var lng = (38.97 + (x / 100) * 0.01).toFixed(4);
+      $('#geoVal').textContent = lat + ', ' + lng;
+      if(state.currentModItem) state.currentModItem.coords = lat + ', ' + lng;
+      toast('Геометка обновлена: ' + lat + ', ' + lng, 'ok');
+    });
+  }
+
+  // Галерея
+  $$('#galleryThumbs .gthumb:not(.add)').forEach(function(b){
+    b.addEventListener('click', function(){
+      $$('#galleryThumbs .gthumb').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      $('#mainPhoto').textContent = b.dataset.cap;
+    });
+  });
+  $('#addPhotoBtn').addEventListener('click', function(){
+    var n = $$('#galleryThumbs .gthumb:not(.add)').length;
+    if(n >= 5){ toast('Максимум 5 фото', 'err'); return; }
+    var b = document.createElement('button');
+    b.className = 'gthumb';
+    b.textContent = n + 1;
+    var d = new Date();
+    b.dataset.cap = '📷 Новое фото · ' + String(d.getDate()).padStart(2,'0') + '.' + String(d.getMonth()+1).padStart(2,'0') + '.' + d.getFullYear();
+    b.addEventListener('click', function(){
+      $$('#galleryThumbs .gthumb').forEach(function(x){ x.classList.remove('on'); });
+      b.classList.add('on');
+      $('#mainPhoto').textContent = b.dataset.cap;
+    });
+    $('#galleryThumbs').insertBefore(b, $('#addPhotoBtn'));
+    toast('Фото добавлено и сжато на устройстве (демо)', 'ok');
+  });
+
+  // Тумблер согласия
+  function updateConsent(){
+    var tgl = $('#consentTgl');
+    var on = tgl.classList.contains('on');
+    var btn = $('#approveBtn');
+    var hint = $('#consentHint');
+    if(btn){ btn.disabled = !on; btn.classList.toggle('dis', !on); }
+    if(hint) hint.classList.toggle('consent-hidden', on);
+    if(state.currentModItem) state.currentModItem.consent = on;
+  }
+  $$('.tgl').forEach(function(t){
+    t.addEventListener('click', function(){
+      t.classList.toggle('on');
+      t.setAttribute('aria-checked', t.classList.contains('on') ? 'true' : 'false');
+      if(t.id === 'consentTgl') updateConsent();
+    });
+    t.addEventListener('keydown', function(e){
+      if(e.key === ' ' || e.key === 'Enter'){ e.preventDefault(); t.click(); }
+    });
+  });
+
+  // Кнопка одобрения
+  $('#approveBtn').addEventListener('click', function(){
+    if(this.disabled) return;
+    if(!state.currentModItem){ toast('Выберите карточку в очереди', 'err'); location.hash = '#Э2'; return; }
+    var name = state.currentModItem.name;
+    moderationItems = moderationItems.filter(function(x){ return x.id !== state.currentModItem.id; });
+    state.currentModItem = null;
+    renderModeration();
+    toast('Карточка «' + name + '» одобрена и опубликована', 'ok');
+    location.hash = '#Э2';
+  });
+
+  /* ========== Отклонение (Э4) ========== */
+  var rejectReason = null;
+  $('.chipgroup[data-group="reason"]').addEventListener('click', function(e){
+    var chip = e.target.closest('.chip');
+    if(!chip) return;
+    $$('.chip', this).forEach(function(c){ c.classList.remove('sel'); });
+    chip.classList.add('sel');
+    rejectReason = chip.dataset.val;
+    $('#rejectBtn').disabled = false;
+    $('#rejectBtn').classList.remove('dis');
+    $('#reasonHint').style.display = 'none';
+  });
+  $('#rejectBtn').addEventListener('click', function(){
+    if(this.disabled) return;
+    var name = state.currentModItem ? state.currentModItem.name : 'карточка';
+    if(state.currentModItem){
+      moderationItems = moderationItems.filter(function(x){ return x.id !== state.currentModItem.id; });
+      state.currentModItem = null;
+      renderModeration();
+    }
+    var comment = $('#rejectComment').value.trim();
+    toast('«' + name + '» возвращена автору. Причина: ' + rejectReason + (comment ? '; комментарий: ' + comment : ''), 'ok');
+    location.hash = '#Э2';
+  });
+
+  /* ========== Заявки (Э5) ========== */
+  function renderRequests(){
+    var list = $('#reqList');
+    var filter = $('.chipgroup[data-group="reqfilter"] .chip.sel').dataset.val;
+    var visible = requests.filter(function(r){ return filter === 'all' || r.type === filter; });
+    if(!visible.length){
+      list.innerHTML = '<div class="empty"><div class="big">🌱</div>Заявок нет.</div>';
+    } else {
+      list.innerHTML = visible.map(function(r){
+        return '<a class="row" href="#Э6" data-reqid="' + r.id + '">' +
+          '<div>' + escapeHtml(r.name) + ' — ' + (r.type === 'new' ? 'новый вид' : 'исправление вида') +
+          '<small>от ' + escapeHtml(r.author) + ', фото приложено</small></div>' +
+          '<div class="b"><span class="badge o">на рассмотрении</span></div></a>';
+      }).join('');
+    }
+    var c = { all:requests.length, rnew:0, rfix:0 };
+    requests.forEach(function(r){ if(r.type === 'new') c.rnew++; else c.rfix++; });
+    $$('[data-count]').forEach(function(el){
+      var k = el.dataset.count;
+      if(k in c) el.textContent = c[k];
+    });
+    $$('#reqList .row').forEach(function(row){
+      row.addEventListener('click', function(){
+        state.currentRequest = requests.find(function(x){ return x.id === row.dataset.reqid; });
+        fillRequestScreen();
+      });
+    });
+  }
+  $('.chipgroup[data-group="reqfilter"]').addEventListener('click', function(e){
+    var chip = e.target.closest('.chip');
+    if(!chip) return;
+    $$('.chip', this).forEach(function(x){ x.classList.remove('sel'); });
+    chip.classList.add('sel');
+    renderRequests();
+  });
+
+  function fillRequestScreen(){
+    var r = state.currentRequest;
+    if(!r) return;
+    $('#reqName').textContent = r.name;
+    $('#reqAuthor').textContent = r.author;
+    $('#reqProblem').textContent = r.problem;
+    $('#reqLatin').value = r.latin;
+    $('#reqWater').value = r.water;
+  }
+
+  /* ========== Решение по заявке (Э6) ========== */
+  $('#reqApprove').addEventListener('click', function(){
+    if(!state.currentRequest){ toast('Заявка не выбрана', 'err'); return; }
+    var name = state.currentRequest.name;
+    var latin = $('#reqLatin').value.trim();
+    requests = requests.filter(function(x){ return x.id !== state.currentRequest.id; });
+    state.currentRequest = null;
+    renderRequests();
+    toast('Вид «' + name + '» добавлен в справочник (' + latin + '). Автору отправлено уведомление.', 'ok');
+    location.hash = '#Э5';
+  });
+  $('#reqReject').addEventListener('click', function(){
+    if(!state.currentRequest){ toast('Заявка не выбрана', 'err'); return; }
+    var name = state.currentRequest.name;
+    requests = requests.filter(function(x){ return x.id !== state.currentRequest.id; });
+    state.currentRequest = null;
+    renderRequests();
+    toast('Заявка «' + name + '» отклонена. Автор увидит комментарий.', 'ok');
+    location.hash = '#Э5';
+  });
+
+  /* ========== Карта и список ========== */
+  function setFilter(key, val){
+    state.filters[key] = val;
+    $$('select.f-' + key).forEach(function(s){ s.value = val; });
+    var grp = $('.chipgroup[data-group="' + key + '"]');
+    if(grp){
+      $$('.chip', grp).forEach(function(c){ c.classList.toggle('sel', c.dataset.val === val); });
+    }
+    applyFilters();
+  }
+  ['district','school','species','status'].forEach(function(key){
+    $$('select.f-' + key).forEach(function(s){
+      s.addEventListener('change', function(){ setFilter(key, s.value); });
+    });
+  });
+  $$('.chipgroup[data-group="status"]').forEach(function(g){
+    g.addEventListener('click', function(e){
+      var chip = e.target.closest('.chip');
+      if(!chip) return;
+      $$('.chip', g).forEach(function(c){ c.classList.remove('sel'); });
+      chip.classList.add('sel');
+      setFilter('status', chip.dataset.val);
+    });
+  });
+  var qInput = $('.f-q');
+  if(qInput){
+    qInput.addEventListener('input', function(){
+      state.filters.q = qInput.value.trim().toLowerCase();
+      applyFilters();
+    });
+  }
+
+  function applyFilters(){
+    var f = state.filters;
+    $$('[data-obj]').forEach(function(el){
+      var d = el.dataset;
+      var ok = (f.district === 'all' || d.district === f.district) &&
+               (f.school === 'all' || d.school === f.school) &&
+               (f.species === 'all' || d.species === f.species) &&
+               (f.status === 'all' || d.status === f.status);
+      if(ok && el.classList.contains('row') && f.q){
+        ok = (d.search || '').indexOf(f.q) !== -1;
+      }
+      el.style.display = ok ? '' : 'none';
+    });
+    updateCounts();
+  }
+  function updateCounts(){
+    var map = $('#cityMap');
+    if(map){
+      var m = $$('[data-obj]', map);
+      var shown = m.filter(function(x){ return x.style.display !== 'none'; }).length;
+      $('#mapCount').textContent = 'Показано ' + shown + ' из ' + m.length;
+    }
+    var list = $('#objList');
+    if(list){
+      var r = $$('[data-obj]', list);
+      var shown2 = r.filter(function(x){ return x.style.display !== 'none'; }).length;
+      $('#listCount').textContent = 'Показано ' + shown2 + ' из ' + r.length;
+      if(shown2 === 0) r.length && (list.innerHTML = '<div class="empty"><div class="big">🔍</div>Ничего не найдено.<br>Попробуйте изменить фильтры.</div>');
+    }
+  }
+
+  // Рендер карты
+  (function(){
+    var mapEl = $('#cityMap');
+    if(!mapEl) return;
+    OBJECTS.forEach(function(o){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'marker ' + (o.type === 'project' ? 'project' : o.status);
+      b.setAttribute('data-obj', '');
+      b.dataset.district = o.district;
+      b.dataset.school = o.school;
+      b.dataset.species = o.species;
+      b.dataset.status = o.status;
+      b.style.left = o.x + '%'; b.style.top = o.y + '%';
+      b.title = o.name;
+      b.setAttribute('aria-label', o.name);
+      b.addEventListener('click', function(){
+        $$('.marker.on', mapEl).forEach(function(m){ m.classList.remove('on'); });
+        b.classList.add('on');
+        var info = $('#mapInfo');
+        info.classList.add('has');
+        var link = o.type === 'project' ? '<a href="#Э12">паспорт проекта →</a>' : '<a href="#Э9">открыть карточку →</a>';
+        info.innerHTML = '<b>' + escapeHtml(o.name) + '</b> · ' + STATUS[o.status].label + ' · ' + link;
+      });
+      mapEl.appendChild(b);
+    });
+  })();
+
+  // Рендер списка
+  (function(){
+    var listEl = $('#objList');
+    if(!listEl) return;
+    OBJECTS.forEach(function(o){
+      var a = document.createElement('a');
+      a.className = 'row';
+      a.href = o.type === 'project' ? '#Э12' : '#Э9';
+      a.setAttribute('data-obj', '');
+      a.dataset.district = o.district;
+      a.dataset.school = o.school;
+      a.dataset.species = o.species;
+      a.dataset.status = o.status;
+      a.dataset.search = (o.name + ' ' + o.addr + ' школа ' + o.school + ' ' + o.planted).toLowerCase();
+      a.innerHTML = '<div>' + escapeHtml(o.name) + ' — школа №' + o.school +
+        '<small>' + escapeHtml(o.addr) + '</small></div>' +
+        '<div class="b"><span class="badge ' + STATUS[o.status].cls + '">' + STATUS[o.status].label + '</span></div>';
+      listEl.appendChild(a);
+    });
+  })();
+
+  // Легенда карты
+  $$('#mapLegend .lg').forEach(function(lg){
+    lg.addEventListener('click', function(){
+      var val = lg.dataset.leg;
+      if(lg.classList.contains('sel')){
+        lg.classList.remove('sel');
+        setFilter('status', 'all');
+      } else {
+        $$('#mapLegend .lg').forEach(function(x){ x.classList.remove('sel'); });
+        lg.classList.add('sel');
+        setFilter('status', val);
+      }
+    });
+  });
+  // Сброс карты
+  var resetMap = $('#resetMap');
+  if(resetMap){
+    resetMap.addEventListener('click', function(){
+      state.filters = { district:'all', school:'all', species:'all', status:'all', q:'' };
+      $$('select.f-district, select.f-school, select.f-species, select.f-status').forEach(function(s){ s.value = 'all'; });
+      $$('.chipgroup[data-group="status"] .chip').forEach(function(c){ c.classList.toggle('sel', c.dataset.val === 'all'); });
+      $$('#mapLegend .lg').forEach(function(x){ x.classList.remove('sel'); });
+      applyFilters();
+      toast('Фильтры сброшены');
+    });
+  }
+
+  /* ========== Публичная карточка (Э9) ========== */
+  $$('#pubGallery .thumb').forEach(function(t){
+    t.addEventListener('click', function(){
+      $$('#pubGallery .thumb').forEach(function(x){ x.style.borderColor = 'var(--line)'; });
+      t.style.borderColor = 'var(--primary)';
+      $('#pubGalleryHint').textContent = 'Показано: ' + t.dataset.cap;
+    });
+  });
+  // QR
+  (function(){
+    var box = $('#qrBox');
+    if(!box) return;
+    var cells = [];
+    for(var r = 0; r < 9; r++){
+      for(var c = 0; c < 9; c++){
+        var finder = (r < 3 && c < 3) || (r < 3 && c > 5) || (r > 5 && c < 3);
+        var black = finder ? true : ((r * 7 + c * 13 + ((r * c) % 5)) % 3 === 0);
+        cells.push('<i class="' + (black ? 'b' : '') + '"></i>');
+      }
+    }
+    box.innerHTML = cells.join('');
+  })();
+  var qrClick = $('#qrBoxClick');
+  if(qrClick){
+    qrClick.addEventListener('click', function(){
+      var link = 'eco.city/p/b14';
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(link).then(function(){ toast('Ссылка скопирована: ' + link, 'ok'); });
+      } else {
+        toast('Ссылка: ' + link);
+      }
+    });
+  }
+
+  /* ========== Сводка (Э10) ========== */
+  function renderSummary(){
+    var sel = $('#sumDistrict');
+    var dist = sel ? sel.value : 'all';
+    var items = OBJECTS.filter(function(o){ return dist === 'all' || o.district === dist; });
+    var plants = items.filter(function(o){ return o.type === 'plant'; });
+    var projects = items.filter(function(o){ return o.type === 'project'; });
+    $('#sumTotal').textContent = plants.length;
+    $('#sumProjects').textContent = projects.length;
+    $('#sumCare').textContent = plants.filter(function(o){ return o.status === 'care' || o.status === 'sick'; }).length;
+    $('#sumReplace').textContent = plants.filter(function(o){ return o.status === 'replace'; }).length;
+
+    var bySchool = {};
+    plants.forEach(function(o){ bySchool[o.school] = (bySchool[o.school] || 0) + 1; });
+    var keys = Object.keys(bySchool).sort();
+    var max = keys.reduce(function(m, k){ return Math.max(m, bySchool[k]); }, 1);
+    $('#sumBars').innerHTML = keys.map(function(k){
+      var w = Math.round(bySchool[k] / max * 100);
+      return '<div class="bar-row" data-school="' + k + '"><span class="lbl">школа №' + k + '</span>' +
+             '<span class="track"><span class="fill" style="width:' + w + '%"></span></span>' +
+             '<span class="val">' + bySchool[k] + '</span></div>';
+    }).join('');
+    // Кликабельные полосы → фильтр по школе
+    $$('#sumBars .bar-row').forEach(function(br){
+      br.addEventListener('click', function(){
+        setFilter('school', br.dataset.school);
+        toast('Фильтр по школе №' + br.dataset.school + ' применён');
+      });
+    });
+  }
+  var sumDistrict = $('#sumDistrict');
+  if(sumDistrict) sumDistrict.addEventListener('change', renderSummary);
+
+  $('#csvBtn').addEventListener('click', function(){
+    var dist = $('#sumDistrict').value;
+    var items = OBJECTS.filter(function(o){ return dist === 'all' || o.district === dist; });
+    var rows = [['Название','Тип','Школа','Район','Вид','Статус','Адрес','Посажено']];
+    items.forEach(function(o){
+      rows.push([
+        o.name,
+        o.type === 'project' ? 'проект' : 'растение',
+        '№' + o.school,
+        DISTRICTS[o.district],
+        SPECIES_KEYS[o.species] || '—',
+        STATUS[o.status].label,
+        o.addr,
+        o.planted
+      ]);
+    });
+    var csv = '\uFEFF' + rows.map(function(r){
+      return r.map(function(c){ return '"' + String(c).replace(/"/g,'""') + '"'; }).join(';');
+    }).join('\r\n');
+    var blob = new Blob([csv], { type:'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'svodka_' + (dist === 'all' ? 'vse' : dist) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); }, 500);
+    toast('Отчёт CSV сформирован (' + items.length + ' записей)', 'ok');
+  });
+
+  /* ========== Уведомления (Э11) ========== */
+  function renderReminders(){
+    var list = $('#remList');
+    if(!state.reminders.length){
+      list.innerHTML = '<div class="empty"><div class="big">🔔</div>Напоминаний нет.</div>';
+      return;
+    }
+    list.innerHTML = state.reminders.map(function(r){
+      return '<div class="rem" data-remid="' + r.id + '">' +
+        '<div>' + escapeHtml(r.text) + '<small>' + r.when + '</small></div>' +
+        '<div class="actions">' +
+        '<button class="mini done" data-act="done" type="button">Готово</button>' +
+        '<button class="mini" data-act="snooze" type="button">+1ч</button>' +
+        '</div></div>';
+    }).join('');
+    $$('#remList .rem').forEach(function(el){
+      var id = el.dataset.remid;
+      $$('.mini', el).forEach(function(btn){
+        btn.addEventListener('click', function(){
+          if(btn.dataset.act === 'done'){
+            el.classList.add('removing');
+            setTimeout(function(){
+              state.reminders = state.reminders.filter(function(x){ return x.id !== id; });
+              renderReminders();
+              toast('Напоминание отмечено выполненным', 'ok');
+            }, 220);
+          } else {
+            var r = state.reminders.find(function(x){ return x.id === id; });
+            if(r){ r.when = 'отложено на 1 час'; }
+            renderReminders();
+            toast('Напоминание отложено на 1 час');
+          }
+        });
+      });
+    });
+  }
+  $('#testNotify').addEventListener('click', function(){
+    var on = $$('.tgl[data-channel]').filter(function(t){ return t.classList.contains('on'); })
+      .map(function(t){ return t.dataset.channel; });
+    if(!on.length){ toast('Включите хотя бы один канал уведомлений', 'err'); return; }
+    var names = { push:'Push', email:'Email' };
+    toast('Тестовое уведомление отправлено: ' + on.map(function(c){ return names[c]; }).join(', '), 'ok');
+  });
+  $('#addReminder').addEventListener('click', function(){
+    var id = 'rem' + (Date.now());
+    state.reminders.push({ id:id, text:'Осмотр: новое напоминание', when:'завтра, 12:00', badge:'осмотр', cls:'' });
+    renderReminders();
+    toast('Напоминание добавлено');
+  });
+
+  /* ========== Проект (Э12) ========== */
+  $('.chipgroup[data-group="projstatus"]').addEventListener('click', function(e){
+    var chip = e.target.closest('.chip');
+    if(!chip) return;
+    $$('.chip', this).forEach(function(c){ c.classList.remove('sel'); });
+    chip.classList.add('sel');
+    var badge = $('#projStatusBadge');
+    var map = { work:{t:'в работе',c:'o'}, done:{t:'завершён',c:'g'}, care:{t:'нужен уход',c:'o'} };
+    var v = map[chip.dataset.val];
+    badge.textContent = v.t;
+    badge.className = 'badge ' + v.c;
+    toast('Статус проекта: ' + v.t, 'ok');
+  });
+
+  /* ========== Helpers ========== */
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; });
+  }
+  function escapeAttr(s){ return escapeHtml(s); }
+
+  /* ========== Инициализация ========== */
+  renderModeration();
+  renderRequests();
+  renderSummary();
+  renderReminders();
+  applyFilters();
+
+  // При переходе на #Э3 без выбранной карточки — выбрать первую
+  window.addEventListener('hashchange', function(){
+    if(location.hash === '#Э3' && !state.currentModItem){
+      state.currentModItem = moderationItems[0] || null;
+      if(state.currentModItem) fillCardScreen();
+    }
+    if(location.hash === '#Э6' && !state.currentRequest){
+      state.currentRequest = requests[0] || null;
+      if(state.currentRequest) fillRequestScreen();
+    }
+  });
+})();
+</script>
+</body>
+</html>
