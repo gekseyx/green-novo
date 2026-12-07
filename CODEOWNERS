@@ -16,15 +16,15 @@
 /frontend/src/features/plants/        @sodi-center/team-plants
 /docs/plants/                         @sodi-center/team-plants
 
-# --- Команда 2: полив ---
+# --- Команда 3: полив ---
 /backend/apps/watering/               @sodi-center/team-watering
 /frontend/src/features/watering/      @sodi-center/team-watering
 /docs/watering/                       @sodi-center/team-watering
 
-# --- Команда 3: дневник наблюдений ---
+# --- Команда 4: дневник наблюдений ---
 /backend/apps/diary/                  @sodi-center/team-diary
 /frontend/src/features/diary/         @sodi-center/team-diary
 /docs/diary/                          @sodi-center/team-diary
 
-# --- Команда 4: ИИ-ассистент (бот Max) ---
+# --- Команда 2: ИИ-ассистент (бот Max) ---
 /services/assistant-bot/              @bogomolov

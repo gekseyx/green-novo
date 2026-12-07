@@ -81,5 +81,5 @@ npm run dev                              # http://localhost:5173
 
 - [docs/accounts/](docs/accounts/) — «Авторизация и пользователи» (владелец платформы): сценарии разделов «Преподаватели» и «Школы»
 - [docs/plants/](docs/plants/) — «Паспортизация» (команда 1): сценарии, модель данных, макеты окон, внутренняя логика
-- [docs/watering/](docs/watering/) — «Полив» (команда 2)
-- [docs/diary/](docs/diary/) — «Дневник наблюдений» (команда 3)
+- [docs/watering/](docs/watering/) — «Полив» (команда 3)
+- [docs/diary/](docs/diary/) — «Дневник наблюдений» (команда 4)

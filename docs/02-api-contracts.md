@@ -119,7 +119,7 @@ POST /api/v1/auth/student-registration/join/
 | GET/PATCH/DELETE | `/api/v1/watering/schedules/{id}/` | Расписание |
 | GET | `/api/v1/watering/logs/?plant=<id>` | Логи полива по растению (для diary и бота) |
 
-`WateringSchedule`: `interval_days` (int), `norm_source` (FK на норму вида «Паспортизации», NULL = задан вручную), `notes` (text); `WateringLog` — факт полива. Модель: [watering/02-data-model.md](watering/02-data-model.md). Факт полива фиксируется **только** `WateringLog` — diary не дублирует его своими записями. TODO(команда 2): FK на `plants.Plant`, пользовательское владение, интеграция с метео-API.
+`WateringSchedule`: `interval_days` (int), `norm_source` (FK на норму вида «Паспортизации», NULL = задан вручную), `notes` (text); `WateringLog` — факт полива. Модель: [watering/02-data-model.md](watering/02-data-model.md). Факт полива фиксируется **только** `WateringLog` — diary не дублирует его своими записями. TODO(команда 3): FK на `plants.Plant`, пользовательское владение, интеграция с метео-API.
 
 ## Дневник (`apps/diary`) — каркас
 
@@ -128,7 +128,7 @@ POST /api/v1/auth/student-registration/join/
 | GET/POST | `/api/v1/diary/entries/` | Записи наблюдений |
 | GET/PATCH/DELETE | `/api/v1/diary/entries/{id}/` | Запись |
 
-Схема модели — [diary/02-data-model.md](diary/02-data-model.md) (на согласовании): FK на `plants.Plant`, автор — `User`, фото (`DiaryPhoto`), метрики роста, фенофаза (FK на справочник «Паспортизации»); `has_problem` может инициировать изменение статуса растения и заявку. Заявок на замену в diary нет — замена через `ЗАЯВКУ` «Паспортизации». TODO(команда 3): реализация моделей и эндпоинтов по схеме.
+Схема модели — [diary/02-data-model.md](diary/02-data-model.md) (на согласовании): FK на `plants.Plant`, автор — `User`, фото (`DiaryPhoto`), метрики роста, фенофаза (FK на справочник «Паспортизации»); `has_problem` может инициировать изменение статуса растения и заявку. Заявок на замену в diary нет — замена через `ЗАЯВКУ` «Паспортизации». TODO(команда 4): реализация моделей и эндпоинтов по схеме.
 
 ## Бот ↔ Backend (сервисный токен)
 

@@ -1,4 +1,4 @@
-# Полив (команда 2)
+# Полив (команда 3)
 
 Документация модуля «Полив». Код модуля: `backend/apps/watering/`, `frontend/src/features/watering/` (владелец — `@team-watering`, см. [CODEOWNERS](../../CODEOWNERS)).
 
