@@ -1,0 +1,86 @@
+.watering-view { max-width: 900px; margin: 0 auto; padding: 16px 16px 32px; color: var(--ion-color-dark); }
+.watering-view h1, .watering-view h2, .watering-view p { margin: 0; }
+.watering-view h1 { font-size: 21px; font-weight: 600; }
+.watering-view h2 { font-size: 16px; font-weight: 600; }
+.watering-section-heading, .watering-detail-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
+.watering-section-heading span, .watering-muted { color: var(--ion-color-medium); font-size: 13px; }
+.watering-summary { background: #fff; border-radius: 6px; box-shadow: 0 2px 8px #00000016; padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; margin-bottom: 20px; }
+.watering-summary > span, .watering-summary small { font-size: 13px; color: var(--ion-color-medium); }
+.watering-summary strong { font-size: 20px; }
+.watering-progress { height: 5px; background: #e1e6e2; border-radius: 4px; overflow: hidden; margin-top: 8px; }
+.watering-progress span { display: block; height: 100%; background: var(--ion-color-primary); }
+.watering-filters { display: flex; gap: 8px; margin-bottom: 15px; }
+.watering-filter { flex: 1; justify-content: center; min-height: 44px; margin: 0; --background: #e8eeea; --color: #315a47; cursor: pointer; }
+.watering-filter.selected { --background: var(--ion-color-primary); --color: #fff; }
+.watering-weather { display: flex; align-items: center; gap: 12px; padding: 13px 16px; margin-bottom: 18px; color: #476e87; background: #eaf3f9; border-radius: 6px; font-size: 13px; }
+.watering-weather > ion-icon { font-size: 24px; flex: none; }
+.watering-weather strong, .watering-weather small { display: block; }
+.watering-search { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.watering-view input:not([type="checkbox"]), .watering-view select, .watering-view textarea { font: inherit; color: var(--ion-color-dark); background: #fff; border: 1px solid #d3dfd6; border-radius: 5px; padding: 10px 12px; min-height: 42px; min-width: 0; }
+.watering-search input { flex: 1; min-width: 150px !important; }
+.watering-search select { max-width: 100%; }
+.watering-list { background: #fff; border-radius: 6px; padding: 0 12px; box-shadow: 0 2px 8px #0000000d; }
+.watering-row { width: 100%; min-height: 75px; display: flex; align-items: center; gap: 12px; padding: 12px 0; text-align: left; background: transparent; color: inherit; border: 0; border-bottom: 1px solid #edf0ed; font: inherit; cursor: pointer; }
+.watering-row:last-child { border-bottom: 0; }
+.watering-plant-icon { width: 44px; height: 44px; display: grid; place-items: center; flex: none; color: #6c9b62; background: #e5f1e0; border-radius: 6px; font-size: 24px; }
+.watering-row-label { flex: 1; min-width: 0; }
+.watering-row-label strong, .watering-row-label small, .watering-missing-plant strong, .watering-missing-plant small { display: block; overflow-wrap: anywhere; }
+.watering-row-label small, .watering-missing-plant small { margin-top: 4px; color: var(--ion-color-medium); font-size: 12px; }
+.watering-row > ion-icon { color: var(--ion-color-medium); flex: none; }
+.watering-empty { padding: 32px 12px; text-align: center; color: var(--ion-color-medium); font-size: 14px; }
+.watering-missing { margin-top: 20px; }
+.watering-missing h2 { margin-bottom: 12px; }
+.watering-missing-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 10px; border: 1px solid var(--ion-color-danger); border-radius: 6px; background: #fff; }
+.watering-missing-plant { display: flex; flex: 1; min-width: 0; gap: 12px; align-items: center; background: transparent; border: 0; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.watering-status { margin: 4px 0 0; font-size: 12px; min-height: 28px; }
+.watering-assign { flex: none; cursor: pointer; }
+.watering-back { display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; padding: 5px 0; margin-bottom: 14px; color: var(--ion-color-primary); font: inherit; font-weight: 600; cursor: pointer; }
+.watering-detail-heading ion-button { margin: 0; }
+.watering-hero { display: grid; place-items: center; height: 190px; border-radius: 5px; background: #d2e8ce; color: #719d77; font-size: 76px; }
+.watering-facts { background: #fff; border-radius: 5px; padding: 0 16px; margin: 16px 0; }
+.watering-fact { min-height: 49px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #e9eeea; }
+.watering-fact:last-child { border-bottom: 0; }
+.watering-fact > span:first-child { display: inline-flex; gap: 12px; align-items: center; color: #66786e; }
+.watering-fact ion-icon { color: var(--ion-color-medium); font-size: 20px; flex: none; }
+.watering-fact strong { text-align: right; font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.watering-optional { border-top: 3px solid #dce8df; margin-top: 10px; padding-top: 10px; }
+.watering-fact:has(+ .watering-optional) { border-bottom: 0; }
+.watering-timeline, .watering-form, .watering-calendar { background: #fff; border-radius: 6px; padding: 16px; box-shadow: 0 2px 8px #00000012; }
+.watering-timeline-heading { display: flex; justify-content: space-between; gap: 12px; }
+.watering-timeline-heading span, .watering-timeline-legend { color: var(--ion-color-medium); font-size: 12px; }
+.watering-timeline-days { display: grid; grid-template-columns: repeat(11, minmax(32px, 1fr)); gap: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding: 5px 0; margin: 15px 0 8px; }
+.watering-timeline-days::-webkit-scrollbar { display: none; }
+.watering-timeline-day { display: grid; justify-items: center; gap: 5px; font-size: 11px; color: var(--ion-color-medium); }
+.watering-timeline-date { width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid transparent; border-radius: 50%; color: #53635a; font-size: 12px; }
+.watering-timeline-date.planned { border-color: var(--ion-color-primary); color: var(--ion-color-primary); }
+.watering-timeline-date.completed { color: #fff; background: var(--ion-color-primary); }
+.watering-timeline-date.current { box-shadow: 0 0 0 3px #e0eee4; }
+.watering-timeline-marker { display: grid; place-items: center; width: 20px; height: 20px; color: var(--ion-color-primary); font-size: 16px; }
+.watering-timeline-legend { display: flex; flex-wrap: wrap; gap: 20px; }
+.watering-timeline-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.watering-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+.watering-actions ion-button { flex: 1; min-width: 150px; margin: 0; }
+.watering-warning { background: #fff5f5; color: #a73232; border: 1px solid #e2a5a5; border-radius: 5px; padding: 16px; }
+.watering-warning p { margin-top: 6px; font-size: 13px; }
+.watering-view-title { margin-bottom: 16px !important; }
+.watering-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+.watering-form-grid label { display: flex; flex-direction: column; gap: 7px; min-width: 0; font-size: 13px; font-weight: 600; }
+.watering-form-grid input[readonly] { background: #f4f6f3; color: #617069; }
+.watering-form-grid textarea { min-height: 85px; resize: vertical; }
+.watering-form-grid .watering-wide, .watering-norm { grid-column: 1 / -1; }
+.watering-norm { padding: 12px; background: #edf6ef; border-radius: 5px; color: #38634b; font-size: 13px; }
+.watering-form-grid .watering-checkbox { flex-direction: row; align-items: center; }
+.watering-date-filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 16px 0; }
+.watering-date-filters label { display: inline-flex; gap: 5px; align-items: center; }
+.watering-history-row { display: flex; justify-content: space-between; gap: 12px; padding: 16px 0; border-bottom: 1px solid #e9eeea; }
+.watering-history-row span { color: var(--ion-color-medium); }
+.watering-calendar-toolbar { display: flex; align-items: center; gap: 4px; }
+.watering-calendar-toolbar strong { margin-right: auto; text-transform: capitalize; }
+.watering-calendar-toolbar ion-button { margin: 0; }
+.watering-calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); max-width: 480px; gap: 6px; margin: 16px 0; }
+.watering-weekday { text-align: center; color: var(--ion-color-medium); font-size: 12px; }
+.watering-calendar-day { width: 40px; height: 40px; justify-self: center; background: transparent; border: 0; border-radius: 50%; color: #344f40; font: inherit; cursor: pointer; }
+.watering-calendar-day.planned { background: #e4f2e8; color: #246d4f; font-weight: 700; }
+.watering-calendar-day.selected { background: var(--ion-color-primary); color: white; }
+.watering-calendar-date { margin: 16px 0 8px !important; }
+@media (max-width: 480px) { .watering-form-grid { grid-template-columns: 1fr; } .watering-form-grid .watering-wide, .watering-norm { grid-column: auto; } .watering-hero { height: 150px; } .watering-actions { flex-direction: column; } .watering-calendar-grid { gap: 2px; } .watering-calendar-day { width: 36px; height: 36px; } }
