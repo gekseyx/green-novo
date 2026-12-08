@@ -12,9 +12,16 @@
 .watering-filters { display: flex; gap: 8px; margin-bottom: 15px; }
 .watering-filter { flex: 1; justify-content: center; min-height: 44px; margin: 0; --background: #e8eeea; --color: #315a47; cursor: pointer; }
 .watering-filter.selected { --background: var(--ion-color-primary); --color: #fff; }
-.watering-weather { display: flex; align-items: center; gap: 12px; padding: 13px 16px; margin-bottom: 18px; color: #476e87; background: #eaf3f9; border-radius: 6px; font-size: 13px; }
-.watering-weather > ion-icon { font-size: 24px; flex: none; }
-.watering-weather strong, .watering-weather small { display: block; }
+.watering-weather { padding: 13px 16px; margin-bottom: 18px; color: #476e87; background: #eaf3f9; border-radius: 6px; font-size: 13px; }
+.watering-weather-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+.watering-weather-heading a { color: inherit; font-size: 11px; white-space: nowrap; }
+.watering-weather-days { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.watering-weather-day { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.watering-weather-day ion-icon { font-size: 23px; }
+.watering-weather-day strong { font-size: 14px; }
+.watering-weather-day small { font-size: 11px; }
+.watering-weather-error { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.watering-weather-error button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 .watering-search { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
 .watering-view input:not([type="checkbox"]), .watering-view select, .watering-view textarea { font: inherit; color: var(--ion-color-dark); background: #fff; border: 1px solid #d3dfd6; border-radius: 5px; padding: 10px 12px; min-height: 42px; min-width: 0; }
 .watering-search input { flex: 1; min-width: 150px !important; }
