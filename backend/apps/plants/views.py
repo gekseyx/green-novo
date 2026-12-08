@@ -77,7 +77,7 @@ class PlantViewSet(
 
     def get_queryset(self):
         queryset = Plant.objects.filter(archived_at__isnull=True).select_related(
-            "school", "project", "species", "status", "phenophase"
+            "school", "project", "species", "status", "phenophase", "responsible_user"
         )
         user = self.request.user
         if user.role == User.Role.ADMIN:

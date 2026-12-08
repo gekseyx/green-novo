@@ -198,6 +198,19 @@ class Plant(BaseModel):
         related_name="plants",
         verbose_name="Фенофаза",
     )
+    # Ответственный ученик — привязка карточки к конкретному ученику
+    # (требование владельца продукта от 08.12.2026). NULL: привязка
+    # опциональна и делается после создания карточки.
+    # TODO(plants): валидация «ученик состоит в классе той же школы» —
+    # отдельная задача следующих PR.
+    responsible_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="responsible_plants",
+        verbose_name="Ответственный ученик",
+    )
     name = models.CharField("Название", max_length=200)
     place_description = models.TextField("Описание места")
     planting_date = models.DateTimeField("Дата посадки")

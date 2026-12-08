@@ -1,6 +1,9 @@
+from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
 from .models import Phenophase, Plant, Project, Species, Status
+
+User = get_user_model()
 
 
 class SpeciesSerializer(serializers.ModelSerializer):
@@ -88,12 +91,21 @@ class PlantSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
+    responsible_user = serializers.SerializerMethodField()
+    responsible_user_id = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(archived_at__isnull=True),
+        source="responsible_user",
+        write_only=True,
+        required=False,
+        allow_null=True,
+    )
 
     class Meta:
         model = Plant
         fields = [
             "id", "school", "project", "project_id", "species", "species_id",
             "status", "status_id", "phenophase", "phenophase_id",
+            "responsible_user", "responsible_user_id",
             "name", "place_description", "planting_date",
             "last_watering_at", "last_pruning_at", "last_fertilizing_at",
             "latitude", "longitude", "soil_type", "soil_moisture_target_percent",
@@ -102,12 +114,20 @@ class PlantSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = [
             "id", "school", "project", "species", "status", "phenophase",
-            "last_watering_at", "last_fertilizing_at",
+            "responsible_user", "last_watering_at", "last_fertilizing_at",
             "created_at", "updated_at", "archived_at",
         ]
 
     def get_school(self, obj: Plant) -> dict:
         return {"id": obj.school_id, "name": obj.school.name}
+
+    def get_responsible_user(self, obj: Plant) -> dict | None:
+        # Краткое представление пользователя — как user_repr в accounts.
+        user = obj.responsible_user
+        if user is None:
+            return None
+        name = f"{user.last_name} {user.first_name}".strip()
+        return {"user_id": user.pk, "username": user.username, "name": name or None}
 
     def validate(self, attrs):
         # Проект привязывается только внутри своей школы. Школа карточки при

@@ -384,6 +384,43 @@ class PlantsApiTests(APITestCase):
         )
         self.assertEqual(response.status_code, http_status.HTTP_404_NOT_FOUND)
 
+    def test_responsible_user_nullable_by_default(self):
+        """Без привязки responsible_user — NULL (привязка опциональна)."""
+        response = self.client.post(
+            reverse("plants-list"), self._plant_payload(), format="json",
+            **self._auth(self.teacher),
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_201_CREATED)
+        self.assertIsNone(response.data["responsible_user"])
+        plant = Plant.objects.get(pk=response.data["id"])
+        self.assertIsNone(plant.responsible_user)
+
+    def test_responsible_user_assign_update_and_clear(self):
+        """Ответственный ученик назначается id, возвращается вложенным, снимается null."""
+        response = self.client.post(
+            reverse("plants-list"),
+            self._plant_payload(responsible_user_id=self.student.pk),
+            format="json",
+            **self._auth(self.teacher),
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_201_CREATED)
+        self.assertEqual(
+            response.data["responsible_user"],
+            {"user_id": self.student.pk, "username": "S0001", "name": None},
+        )
+        plant_id = response.data["id"]
+
+        response = self.client.patch(
+            reverse("plants-detail", args=[plant_id]),
+            {"responsible_user_id": None},
+            format="json",
+            **self._auth(self.teacher),
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK)
+        self.assertIsNone(response.data["responsible_user"])
+        plant = Plant.objects.get(pk=plant_id)
+        self.assertIsNone(plant.responsible_user)
+
     def test_create_validation_errors(self):
         """Обязательные поля карточки: название, место, дата посадки, геометка."""
         response = self.client.post(
