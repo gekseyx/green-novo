@@ -155,6 +155,117 @@ class PlantRequestsApiTests(APITestCase):
             for action in ("approve", "reject"):
                 self._decide(hidden, action, expected=404)
 
+    def test_mine_filters_author_without_exposing_identity(self):
+        authors = (self.student, self.teacher, self.curator, self.admin)
+        items = {user.pk: self._request(author=user) for user in authors}
+        for user in authors:
+            with self.subTest(role=user.role, user=user.pk):
+                self._auth(user)
+                response = self.client.get(self._url(), {"mine": "1"})
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertEqual(response.data["count"], 1)
+                row = response.data["results"][0]
+                self.assertEqual(row["id"], items[user.pk].pk)
+                self.assertEqual(row["author_role"], user.role)
+                self.assertEqual(set(row), {
+                    "id", "type", "school", "plant", "new_plant", "proposed_species",
+                    "photo_file", "problem_description", "author_role", "curator_role",
+                    "status", "resolved_at", "created_at", "updated_at", "archived_at",
+                })
+
+    def test_mine_absent_or_zero_preserves_schoolwide_scope(self):
+        own = self._request()
+        other = self._request(author=self.teacher)
+        foreign = self._request(school=self.foreign_school, plant=self.foreign_plant)
+        for user in (self.student, self.teacher, self.curator, self.admin):
+            self._auth(user)
+            expected = {own.pk, other.pk}
+            if user == self.admin:
+                expected.add(foreign.pk)
+            for query in ({}, {"mine": "0"}):
+                with self.subTest(user=user.pk, query=query):
+                    response = self.client.get(self._url(), query)
+                    self.assertEqual(response.status_code, 200, response.data)
+                    self.assertEqual({row["id"] for row in response.data["results"]}, expected)
+
+    def test_mine_combines_with_status(self):
+        self._auth(self.student)
+        for requested_status in Request.Status.values:
+            own = self._request(status=requested_status)
+            self._request(author=self.teacher, status=requested_status)
+            with self.subTest(status=requested_status):
+                response = self.client.get(self._url(), {"mine": "1", "status": requested_status})
+                self.assertEqual(response.status_code, 200, response.data)
+                self.assertEqual([row["id"] for row in response.data["results"]], [own.pk])
+        response = self.client.get(self._url(), {"mine": "1", "status": "unknown"})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("status", response.data)
+
+    def test_mine_preserves_foreign_school_and_archive_restrictions(self):
+        for user in (self.student, self.teacher, self.admin):
+            own = self._request(author=user)
+            foreign = self._request(
+                author=user, school=self.foreign_school, plant=self.foreign_plant,
+            )
+            self._request(author=user, school=self.closed_school, plant=self.closed_plant)
+            hidden = self._request(author=user)
+            hidden.archive()
+            self._auth(user)
+            with self.subTest(user=user.pk):
+                response = self.client.get(self._url(), {"mine": "1", "include_archived": "1"})
+                self.assertEqual(response.status_code, 200, response.data)
+                expected = {own.pk, foreign.pk} if user == self.admin else {own.pk}
+                self.assertEqual({row["id"] for row in response.data["results"]}, expected)
+
+    def test_mine_requires_active_membership_and_school(self):
+        for user, membership, profile in (
+            (self.student, self.student_membership, self.student_profile),
+            (self.teacher, self.teacher_membership, self.teacher_profile),
+        ):
+            self._request(author=user)
+            for obj in (membership, profile, self.school):
+                with self.subTest(user=user.pk, archived=type(obj).__name__):
+                    obj.archive()
+                    try:
+                        self._auth(user)
+                        response = self.client.get(self._url(), {"mine": "1"})
+                        self.assertEqual(response.status_code, 200, response.data)
+                        self.assertEqual(response.data["results"], [])
+                    finally:
+                        obj.restore()
+
+    def test_mine_invalid_values_return_russian_validation_error(self):
+        self._auth(self.student)
+        for value in ("", "2", "-1", "true", "false", "01", " 1", "unknown"):
+            with self.subTest(mine=value):
+                response = self.client.get(self._url(), {"mine": value})
+                self.assertEqual(response.status_code, 400, response.data)
+                self.assertEqual(str(response.data["mine"]), "Допустимые значения: 0 или 1.")
+
+    def test_mine_does_not_affect_detail_or_decisions(self):
+        self._auth(self.curator)
+        for mine in ("0", "1", "invalid", ""):
+            for action in ("approve", "reject"):
+                with self.subTest(mine=mine, action=action):
+                    item = self._request()
+                    response = self.client.get(self._url(item), {"mine": mine})
+                    self.assertEqual(response.status_code, 200, response.data)
+                    self.assertEqual(response.data["id"], item.pk)
+                    response = self._post(self._url(item, action) + f"?mine={mine}", {})
+                    item.refresh_from_db()
+                    expected = "approved" if action == "approve" else "rejected"
+                    self.assertEqual(item.status, expected)
+                    self.assertEqual(response.data["status"], expected)
+                    self.assertEqual(item.curator_id, self.curator.pk)
+        foreign = self._request(school=self.foreign_school, plant=self.foreign_plant)
+        self.assertEqual(self.client.get(self._url(foreign), {"mine": "1"}).status_code, 404)
+        for action in ("approve", "reject"):
+            self._post(self._url(foreign, action) + "?mine=1", {}, 404)
+        self._auth(self.teacher)
+        item = self._request()
+        for action in ("approve", "reject"):
+            self._post(self._url(item, action) + "?mine=1", {}, 403)
+
     def test_create_roles_read_only_fields_and_unsupported_methods(self):
         for user in (self.student, self.teacher):
             self._auth(user)

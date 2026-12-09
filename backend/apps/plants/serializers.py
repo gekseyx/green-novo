@@ -1,8 +1,17 @@
+import warnings
+from io import BytesIO
+from uuid import uuid4
+
 from django.contrib.auth import get_user_model
+from django.core.files.base import ContentFile
+from django.urls import reverse
+from drf_spectacular.utils import extend_schema_field
+from PIL import Image, ImageOps, UnidentifiedImageError
 from rest_framework import serializers
 from rest_framework.exceptions import NotFound
 
-from .models import HistoryEntry, Phenophase, Plant, Project, Request, Species, Status
+from .models import HistoryEntry, Phenophase, Photo, Plant, Project, Request, Species, Status
+from .services import active_photos
 
 User = get_user_model()
 
@@ -119,6 +128,87 @@ class ProjectBriefSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class PhotoSerializer(serializers.ModelSerializer):
+    file = serializers.SerializerMethodField()
+    thumbnail = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Photo
+        fields = [
+            "id", "file", "thumbnail", "taken_at", "has_children", "consent",
+            "created_at", "archived_at",
+        ]
+        read_only_fields = fields
+
+    def get_file(self, obj) -> str:
+        return reverse("plant-photos-content", args=[obj.pk])
+
+    def get_thumbnail(self, obj) -> str:
+        return f"{self.get_file(obj)}?thumbnail=1" if obj.thumbnail else self.get_file(obj)
+
+
+class PhotoUploadSerializer(serializers.ModelSerializer):
+    file = serializers.FileField()
+
+    class Meta:
+        model = Photo
+        fields = ["file", "taken_at", "has_children", "consent"]
+
+    def validate_file(self, value):
+        if value.size > 10 * 1024 * 1024:
+            raise serializers.ValidationError("Размер фото не должен превышать 10 МБ.")
+        try:
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", Image.DecompressionBombWarning)
+                with Image.open(value) as source:
+                    image_format = source.format
+                    if image_format not in ("JPEG", "PNG", "WEBP"):
+                        raise serializers.ValidationError("Допустимы только JPEG, PNG и WebP.")
+                    source.verify()
+                value.seek(0)
+                with Image.open(value) as source:
+                    source.load()
+                    image = ImageOps.exif_transpose(source).convert(
+                        "RGB" if image_format == "JPEG" else "RGBA",
+                    )
+                    # Перекодирование удаляет EXIF и скрытые данные из загруженного файла.
+                    image.info.clear()
+                    original = BytesIO()
+                    image.save(original, format=image_format)
+                    image.thumbnail((400, 400), Image.Resampling.LANCZOS)
+                    preview = BytesIO()
+                    image.save(preview, format="PNG")
+        except (
+            UnidentifiedImageError, OSError, ValueError, SyntaxError,
+            Image.DecompressionBombError, Image.DecompressionBombWarning,
+        ) as exc:
+            raise serializers.ValidationError(
+                "Загрузите корректное изображение JPEG, PNG или WebP.",
+            ) from exc
+        name = uuid4().hex
+        extension = {"JPEG": "jpg", "PNG": "png", "WEBP": "webp"}[image_format]
+        self.thumbnail = ContentFile(preview.getvalue(), name=f"{name}.png")
+        return ContentFile(original.getvalue(), name=f"{name}.{extension}")
+
+    def validate(self, attrs):
+        if attrs.get("has_children", False) and not attrs.get("consent", False):
+            raise serializers.ValidationError(
+                {"consent": "Для фото с детьми обязательно согласие родителей."},
+            )
+        return attrs
+
+    def create(self, validated_data):
+        photo = Photo(**validated_data, thumbnail=self.thumbnail)
+        try:
+            photo.save()
+        except Exception:
+            for field in (photo.file, photo.thumbnail):
+                if field and field._committed:
+                    field.delete(save=False)
+            raise
+        return photo
+
+
 class PlantSerializer(serializers.ModelSerializer):
     """
     Карточка растения.
@@ -134,6 +224,7 @@ class PlantSerializer(serializers.ModelSerializer):
     """
 
     school = serializers.SerializerMethodField()
+    photos = serializers.SerializerMethodField()
     project = ProjectBriefSerializer(read_only=True)
     project_id = serializers.PrimaryKeyRelatedField(
         queryset=Project.objects.filter(archived_at__isnull=True),
@@ -183,7 +274,7 @@ class PlantSerializer(serializers.ModelSerializer):
             "name", "place_description", "planting_date",
             "last_watering_at", "last_pruning_at", "last_fertilizing_at",
             "latitude", "longitude", "soil_type", "soil_moisture_target_percent",
-            "use_weather_forecast", "publication_status",
+            "use_weather_forecast", "publication_status", "photos",
             "created_at", "updated_at", "archived_at",
         ]
         read_only_fields = [
@@ -191,6 +282,15 @@ class PlantSerializer(serializers.ModelSerializer):
             "responsible_user", "last_watering_at", "last_fertilizing_at",
             "created_at", "updated_at", "archived_at", "publication_status",
         ]
+
+    @extend_schema_field(PhotoSerializer(many=True))
+    def get_photos(self, obj: Plant) -> list[dict]:
+        if obj.is_archived:
+            return []
+        photos = getattr(obj, "visible_photos", None)
+        if photos is None:
+            photos = active_photos().filter(plant=obj)
+        return PhotoSerializer(photos, many=True, context=self.context).data
 
     def get_school(self, obj: Plant) -> dict:
         return {"id": obj.school_id, "name": obj.school.name}

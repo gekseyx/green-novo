@@ -4,13 +4,16 @@ import {
   IonTitle, IonToolbar, useIonAlert, useIonToast, useIonViewWillEnter,
 } from "@ionic/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isAxiosError } from "axios";
 import { useState } from "react";
 import { useParams } from "react-router-dom";
 
 import type { PlantHistoryEntry } from "../../../shared/api/types";
 import { useAuthStore } from "../../../shared/stores/auth";
 import { actOnPlant, fetchPlant, fetchPlantHistory, type PlantAction } from "../api";
+import { PhotoGallery } from "../PhotoGallery";
 import { formatDate, PlantError, publicationLabels, roleLabels, StatusBadge } from "../presentation";
+import { ReplacementRequestAction } from "../ReplacementRequestAction";
 
 const historyLabels: Record<string, string> = {
   name: "Название", species: "Вид (ID)", status: "Состояние (ID)", phenophase: "Фенофаза (ID)",
@@ -78,6 +81,7 @@ export function PlantDetailPage() {
     buttons: [{ text: "Отмена", role: "cancel" }, { text: action === "archive" ? "Архивировать" : "Восстановить", handler: () => { if (!mutation.isPending) mutation.mutate(action); } }],
   });
   const data = plant.data;
+  const transientError = isAxiosError(plant.error) && (!plant.error.response || plant.error.response.status >= 500);
   const fields: [string, string][] = data ? [
     ["Школа", data.school.name], ["Проект", data.project?.name ?? "Не указан"],
     ["Вид", data.species?.name ?? "Вид не подтверждён"], ["Латинское название", data.species?.latin_name || "Не указано"],
@@ -100,13 +104,15 @@ export function PlantDetailPage() {
       <IonContent>
         {plant.isPending && <div className="ion-padding"><IonSpinner aria-label="Загрузка паспорта" /></div>}
         {plant.isError && <PlantError error={plant.error} retry={() => void plant.refetch()} />}
-        {data && !plant.isError && <>
+        {data && (!plant.isError || transientError) && <>
           <div className="ion-padding">
             <h1>{data.name}</h1><IonNote>Карточка №{data.id}</IonNote>
             <p><StatusBadge status={data.status} /> <IonBadge color="medium">{publicationLabels[data.publication_status]}</IonBadge>{data.archived_at && <> <IonBadge color="medium">В архиве</IonBadge></>}</p>
           </div>
           <IonList inset>{fields.map(([label, value]) => <IonItem key={label}><IonLabel className="ion-text-wrap"><p>{label}</p><h2>{value}</h2></IonLabel></IonItem>)}</IonList>
+          <PhotoGallery key={`${user?.id}:${data.id}`} plant={data} />
           <div className="ion-padding">
+            {!data.archived_at && <ReplacementRequestAction key={`${user?.id}:${data.id}`} plantId={data.id} />}
             {!data.archived_at && <IonButton fill="outline" routerLink={`/plants/${data.id}/edit`} disabled={mutation.isPending}>Редактировать</IonButton>}
             {!data.archived_at && data.publication_status === "draft" && <IonButton expand="block" disabled={mutation.isPending} onClick={() => mutation.mutate("submit")}>Отправить на модерацию</IonButton>}
             {!data.archived_at && staff && data.publication_status === "pending" && <>

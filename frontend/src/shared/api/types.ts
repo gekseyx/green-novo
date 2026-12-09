@@ -74,6 +74,17 @@ export interface PlantPhenophase {
   order: number;
 }
 
+export interface PlantPhoto {
+  id: number;
+  file: string;
+  thumbnail: string;
+  taken_at: string | null;
+  has_children: boolean;
+  consent: boolean;
+  created_at: string;
+  archived_at: string | null;
+}
+
 export interface Plant {
   id: number;
   school: { id: string; name: string };
@@ -82,6 +93,7 @@ export interface Plant {
   status: PlantStatus;
   phenophase: PlantPhenophase | null;
   responsible_user: UserRef | null;
+  photos: PlantPhoto[];
   name: string;
   place_description: string;
   planting_date: string;
@@ -112,6 +124,35 @@ export interface PlantWrite {
   soil_type: string;
   soil_moisture_target_percent: number | null;
   use_weather_forecast: boolean;
+}
+
+export type PlantRequestType = "new_species" | "correction" | "replacement";
+export type PlantRequestStatus = "pending" | "approved" | "rejected";
+
+export interface PlantRequest {
+  id: number;
+  type: PlantRequestType;
+  school: number;
+  plant: number | null;
+  new_plant: number | null;
+  proposed_species: string;
+  photo_file: string | null;
+  problem_description: string;
+  author_role: UserRole;
+  curator_role: UserRole | null;
+  status: PlantRequestStatus;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+  archived_at: string | null;
+}
+
+export interface PlantRequestWrite {
+  type: "new_species" | "replacement";
+  plant?: number;
+  proposed_species?: string;
+  problem_description: string;
+  photo_file?: File;
 }
 
 export interface PlantHistoryEntry {
