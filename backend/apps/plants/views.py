@@ -3,7 +3,7 @@ import json
 from django.core.exceptions import ValidationError as ModelValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
@@ -237,6 +237,18 @@ class PlantViewSet(
         return Response(self.get_serializer(entries, many=True).data)
 
 
+@extend_schema_view(
+    list=extend_schema(parameters=[
+        OpenApiParameter(
+            name="mine", type=str, location=OpenApiParameter.QUERY,
+            required=False, enum=["0", "1"],
+            description=(
+                "Только список: 1 — заявки текущего пользователя в доступных школах; "
+                "0 или отсутствие параметра — заявки всех авторов в доступных школах."
+            ),
+        ),
+    ]),
+)
 class RequestViewSet(
     mixins.ListModelMixin,
     mixins.CreateModelMixin,
@@ -255,6 +267,12 @@ class RequestViewSet(
             return queryset.none()
         if user.role != User.Role.ADMIN:
             queryset = queryset.filter(school_id__in=user_school_ids(user))
+        if self.action == "list":
+            mine = self.request.query_params.get("mine")
+            if mine is not None and mine not in ("0", "1"):
+                raise ValidationError({"mine": "Допустимые значения: 0 или 1."})
+            if mine == "1":
+                queryset = queryset.filter(author=user)
         requested_status = self.request.query_params.get("status")
         if self.action == "list" and requested_status is not None:
             if requested_status not in Request.Status.values:

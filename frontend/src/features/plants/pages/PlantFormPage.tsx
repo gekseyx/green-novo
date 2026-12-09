@@ -64,10 +64,12 @@ function formValues(plant: Plant | undefined, references: References): FormValue
   };
 }
 
-function PlantForm({ plant, references, unavailable }: {
+function PlantForm({ plant, references, unavailable, refreshSpecies, refreshing }: {
   plant?: Plant;
   references: References;
   unavailable: boolean;
+  refreshSpecies: () => void;
+  refreshing: boolean;
 }) {
   const user = useAuthStore((state) => state.user);
   const router = useIonRouter();
@@ -81,6 +83,9 @@ function PlantForm({ plant, references, unavailable }: {
     if (dirtyFields.current.size === 0) {
       baseline.current = formValues(plant, references);
       setValues(baseline.current);
+    } else if (plant?.species && !dirtyFields.current.has("species_id")) {
+      baseline.current.species_id = plant.species.id;
+      setValues((current) => ({ ...current, species_id: plant.species!.id }));
     }
   }, [plant, references]);
   const setValue = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {
@@ -201,6 +206,11 @@ function PlantForm({ plant, references, unavailable }: {
           <IonSelectOption key={species.id} value={species.id}>{species.name}</IonSelectOption>
         ))}
       </IonSelect>
+      <div>
+        {(user?.role === "student" || user?.role === "teacher") && <IonButton type="button" fill="clear" disabled={busy}
+          routerLink={`/plants/requests/new?type=new_species${plant ? `&plant=${plant.id}` : ""}`}>Запросить новый вид</IonButton>}
+        <IonButton type="button" fill="clear" disabled={busy || refreshing} onClick={refreshSpecies}>Обновить виды</IonButton>
+      </div>
       {unknownSpecies && (
         <IonNote className="hint">Вид этого растения не подтверждён. Назначить известный вид можно только после одобрения заявки, не через редактирование паспорта.</IonNote>
       )}
@@ -323,7 +333,8 @@ export function PlantFormPage() {
                 {archived ? <IonNote>Растение находится в архиве. Редактирование паспорта недоступно.</IonNote> :
                   references.data && (!editing || plant.data) && (
                     <PlantForm key={`${user.id}:${id ?? "new"}`} plant={editing ? plant.data : undefined}
-                      references={references.data} unavailable={unavailable} />
+                      references={references.data} unavailable={unavailable} refreshing={references.isFetching}
+                      refreshSpecies={() => { void references.refetch(); if (editing) void plant.refetch(); }} />
                   )}
               </>
             )}

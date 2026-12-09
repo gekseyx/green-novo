@@ -114,6 +114,35 @@ export interface PlantWrite {
   use_weather_forecast: boolean;
 }
 
+export type PlantRequestType = "new_species" | "correction" | "replacement";
+export type PlantRequestStatus = "pending" | "approved" | "rejected";
+
+export interface PlantRequest {
+  id: number;
+  type: PlantRequestType;
+  school: number;
+  plant: number | null;
+  new_plant: number | null;
+  proposed_species: string;
+  photo_file: string | null;
+  problem_description: string;
+  author_role: UserRole;
+  curator_role: UserRole | null;
+  status: PlantRequestStatus;
+  resolved_at: string | null;
+  created_at: string;
+  updated_at: string;
+  archived_at: string | null;
+}
+
+export interface PlantRequestWrite {
+  type: "new_species" | "replacement";
+  plant?: number;
+  proposed_species?: string;
+  problem_description: string;
+  photo_file?: File;
+}
+
 export interface PlantHistoryEntry {
   id: number;
   object_type: "plant";

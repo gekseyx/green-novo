@@ -3,7 +3,7 @@ import { isAxiosError } from "axios";
 import { api } from "../../shared/api/client";
 import type {
   Paginated, Plant, PlantHistoryEntry, PlantPhenophase, PlantSpecies,
-  PlantStatus, PlantWrite,
+  PlantRequest, PlantRequestStatus, PlantRequestWrite, PlantStatus, PlantWrite,
 } from "../../shared/api/types";
 
 async function fetchAll<T>(path: string, params: Record<string, string | number> = {}, signal?: AbortSignal): Promise<T[]> {
@@ -55,6 +55,29 @@ export async function savePlant(payload: Partial<PlantWrite>, id?: number): Prom
   return data;
 }
 
+export function fetchPlantRequests(mine: boolean, status?: PlantRequestStatus, signal?: AbortSignal) {
+  return fetchAll<PlantRequest>("/plants/requests/", {
+    ...(mine ? { mine: 1 } : {}), ...(status ? { status } : {}),
+  }, signal);
+}
+
+export async function createPlantRequest(payload: PlantRequestWrite): Promise<PlantRequest> {
+  const body = new FormData();
+  body.append("type", payload.type);
+  body.append("problem_description", payload.problem_description);
+  if (payload.plant !== undefined) body.append("plant", String(payload.plant));
+  if (payload.proposed_species) body.append("proposed_species", payload.proposed_species);
+  if (payload.photo_file) body.append("photo_file", payload.photo_file);
+  const { data } = await api.post<PlantRequest>("/plants/requests/", body);
+  return data;
+}
+
+export async function decidePlantRequest(id: number, decision: "approve" | "reject", speciesId?: number): Promise<PlantRequest> {
+  const { data } = await api.post<PlantRequest>(`/plants/requests/${id}/${decision}/`,
+    decision === "approve" && speciesId !== undefined ? { species_id: speciesId } : {});
+  return data;
+}
+
 export type PlantAction = "submit" | "publish" | "reject" | "archive" | "restore";
 
 export async function actOnPlant(id: number, action: PlantAction, rejection?: { reason: string; comment: string }): Promise<Plant> {
@@ -68,6 +91,8 @@ const fieldLabels: Record<string, string> = {
   latitude: "Широта", longitude: "Долгота", soil_type: "Тип почвы",
   soil_moisture_target_percent: "Целевая влажность", reason: "Причина", comment: "Комментарий",
   publication_status: "Публикация", archived_at: "Архив", detail: "", non_field_errors: "",
+  type: "Тип заявки", plant: "Растение", new_plant: "Новое растение", photo_file: "Фото",
+  proposed_species: "Предложенный вид", problem_description: "Описание",
 };
 
 function errorText(value: unknown): string {
