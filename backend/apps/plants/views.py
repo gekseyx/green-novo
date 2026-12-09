@@ -2,20 +2,35 @@ import json
 
 from django.core.exceptions import ValidationError as ModelValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Prefetch
+from django.http import FileResponse
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from apps.accounts.models import ClassMembership, School, SchoolMembership, User
 
-from .models import HistoryEntry, Phenophase, Plant, PublicationStatus, Request, Species, Status
+from .models import (
+    HistoryEntry,
+    Phenophase,
+    Photo,
+    Plant,
+    PublicationStatus,
+    Request,
+    Species,
+    Status,
+)
 from .serializers import (
     HistoryEntrySerializer,
     PhenophaseSerializer,
+    PhotoSerializer,
+    PhotoUploadSerializer,
     PlantRejectionSerializer,
     PlantSerializer,
     PublicPlantSerializer,
@@ -24,7 +39,7 @@ from .serializers import (
     SpeciesSerializer,
     StatusSerializer,
 )
-from .services import plant_history_values, record_plant_changes
+from .services import active_photos, plant_history_values, record_plant_changes
 
 
 def user_school_ids(user) -> list[int]:
@@ -89,7 +104,7 @@ class PlantViewSet(
     def get_queryset(self):
         queryset = Plant.objects.filter(school__archived_at__isnull=True).select_related(
             "school", "project", "species", "status", "phenophase", "responsible_user"
-        )
+        ).prefetch_related(Prefetch("photos", queryset=active_photos(), to_attr="visible_photos"))
         if self.is_public_view():
             return queryset.filter(
                 archived_at__isnull=True, publication_status=PublicationStatus.PUBLISHED,
@@ -225,6 +240,32 @@ class PlantViewSet(
         record_plant_changes(plant, before, request.user)
         return Response(PlantSerializer(plant, context=self.get_serializer_context()).data)
 
+    @extend_schema(methods=["GET"], responses=PhotoSerializer(many=True))
+    @extend_schema(
+        methods=["POST"], request=PhotoUploadSerializer, responses={201: PhotoSerializer},
+    )
+    @action(
+        detail=True, methods=["get", "post"], parser_classes=[MultiPartParser, FormParser],
+        pagination_class=None,
+    )
+    @transaction.atomic
+    def photos(self, request, pk=None):
+        plant = self.get_object()
+        if request.method == "GET":
+            return Response(PhotoSerializer(
+                active_photos().filter(plant=plant), many=True,
+                context=self.get_serializer_context(),
+            ).data)
+        if plant.photos.filter(archived_at__isnull=True).count() >= 10:
+            raise ValidationError({"detail": "У растения может быть не более 10 активных фото."})
+        serializer = PhotoUploadSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        photo = serializer.save(plant=plant, author=request.user)
+        return Response(
+            PhotoSerializer(photo, context=self.get_serializer_context()).data,
+            status=status.HTTP_201_CREATED,
+        )
+
     @action(detail=True, methods=["get"])
     def history(self, request, pk=None):
         plant = self.get_object()
@@ -235,6 +276,69 @@ class PlantViewSet(
         if page is not None:
             return self.get_paginated_response(self.get_serializer(page, many=True).data)
         return Response(self.get_serializer(entries, many=True).data)
+
+
+class PhotoViewSet(viewsets.GenericViewSet):
+    serializer_class = PhotoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = Photo.objects.filter(
+            plant__isnull=False, plant__archived_at__isnull=True,
+            plant__school__archived_at__isnull=True,
+        ).select_related("plant")
+        user = self.request.user
+        if not user.is_authenticated:
+            if self.action == "content":
+                return queryset.filter(
+                    plant__publication_status=PublicationStatus.PUBLISHED,
+                    archived_at__isnull=True,
+                ).exclude(has_children=True, consent=False)
+            return queryset.none()
+        if not user.is_active or user.is_archived:
+            return queryset.none()
+        if user.role != User.Role.ADMIN:
+            queryset = queryset.filter(plant__school_id__in=user_school_ids(user))
+        if self.action == "content":
+            queryset = queryset.filter(archived_at__isnull=True).exclude(
+                has_children=True, consent=False,
+            )
+        return queryset
+
+    @extend_schema(request=None, responses=PhotoSerializer)
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def archive(self, request, pk=None):
+        photo = self.get_object()
+        if request.user.role not in (User.Role.TEACHER, User.Role.ADMIN):
+            raise PermissionDenied(
+                "Архивировать фото может только учитель школы или администратор.",
+            )
+        get_object_or_404(
+            Plant.objects.select_for_update(), pk=photo.plant_id, archived_at__isnull=True,
+        )
+        photo = get_object_or_404(self.get_queryset().select_for_update(of=("self",)), pk=pk)
+        if photo.is_archived:
+            raise ValidationError({"detail": "Фото уже в архиве."})
+        photo.archive()
+        return Response(self.get_serializer(photo).data)
+
+    @extend_schema(responses={
+        (200, "image/png"): bytes, (200, "image/jpeg"): bytes, (200, "image/webp"): bytes,
+    })
+    @action(detail=True, methods=["get"], permission_classes=[AllowAny])
+    def content(self, request, pk=None):
+        photo = self.get_object()
+        field = photo.thumbnail if request.query_params.get("thumbnail") == "1" else photo.file
+        if not field:
+            raise NotFound("Файл фото недоступен.")
+        try:
+            response = FileResponse(field.open("rb"))
+        except FileNotFoundError as exc:
+            raise NotFound("Файл фото недоступен.") from exc
+        response["Cache-Control"] = "private, no-store"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class RequestViewSet(
