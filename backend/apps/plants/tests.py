@@ -55,7 +55,10 @@ def make_reference():
     healthy = Status.objects.create(name="Здоровое", color="#4caf50", order=1)
     needs_care = Status.objects.create(name="Нужен уход", color="#fdd835", order=2)
     species = Species.objects.create(
-        name="Дуб пушистый", latin_name="Quercus pubescens", watering_interval_days=14
+        name="Дуб пушистый",
+        latin_name="Quercus pubescens",
+        watering_interval_days=14,
+        watering_norm_ml=12000,
     )
     phenophase = Phenophase.objects.create(name="Рост", order=2)
     return healthy, needs_care, species, phenophase
@@ -107,6 +110,22 @@ class SeedPlantsReferenceTests(TestCase):
             (Phenophase, [p["name"] for p in Phenophase.objects.values("name")]),
         ):
             self.assertEqual(len(names), len(set(names)), model.__name__)
+
+    def test_seed_sets_and_updates_watering_norm_ml(self):
+        """Seed проставляет объём полива и обновляет его при повторном запуске."""
+        call_command("seed_plants_reference")
+
+        self.assertFalse(Species.objects.filter(watering_norm_ml__isnull=True).exists())
+        self.assertEqual(Species.objects.get(name="Дуб пушистый").watering_norm_ml, 12000)
+        self.assertEqual(Species.objects.get(name="Сирень обыкновенная").watering_norm_ml, 4000)
+
+        oak = Species.objects.get(name="Дуб пушистый")
+        oak.watering_norm_ml = None
+        oak.save(update_fields=["watering_norm_ml"])
+
+        call_command("seed_plants_reference")
+        oak.refresh_from_db()
+        self.assertEqual(oak.watering_norm_ml, 12000)
 
 
 class PlantModelTests(TestCase):
@@ -455,6 +474,7 @@ class ReferenceApiTests(APITestCase):
         self.assertEqual(response.data["count"], 1)
         self.assertEqual(response.data["results"][0]["name"], "Дуб пушистый")
         self.assertEqual(response.data["results"][0]["watering_interval_days"], 14)
+        self.assertEqual(response.data["results"][0]["watering_norm_ml"], 12000)
 
     def test_statuses_and_phenophases_list(self):
         response = self.client.get(reverse("plant-statuses-list"), **self._auth(self.teacher))

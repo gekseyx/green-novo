@@ -19,8 +19,9 @@ PHENOPHASES = [
 ]
 
 # Виды деревьев и кустарников, подходящие для зелёных проектов Новороссийска
-# (сухое жаркое лето, ветреное побережье). Интервалы полива — базовая норма
-# для модуля watering (SC-09), в днях.
+# (сухое жаркое лето, ветреное побережье). Интервалы полива и watering_norm_ml —
+# базовые нормы для модуля watering (SC-09): периодичность в днях и объём одного
+# полива в миллилитрах.
 MORNING = time(7, 0)
 
 SPECIES = [
@@ -30,6 +31,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 14,
         "watering_time": MORNING,
+        "watering_norm_ml": 12000,
         "watering_note": "Засухоустойчив; полив важен в первые 2–3 года после посадки.",
     },
     {
@@ -38,6 +40,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 14,
         "watering_time": MORNING,
+        "watering_norm_ml": 12000,
         "watering_note": "Засухоустойчив, ветроустойчив; подходит для склонов.",
     },
     {
@@ -46,6 +49,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 10,
         "watering_time": MORNING,
+        "watering_norm_ml": 10000,
     },
     {
         "name": "Клён полевой",
@@ -53,6 +57,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 10,
         "watering_time": MORNING,
+        "watering_norm_ml": 10000,
         "watering_note": "Хорошо переносит стрижку; подходит для живых изгородей.",
     },
     {
@@ -61,6 +66,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 15000,
     },
     {
         "name": "Сосна крымская",
@@ -68,6 +74,7 @@ SPECIES = [
         "group_and_form": "Дерево, хвойное",
         "watering_interval_days": 21,
         "watering_time": MORNING,
+        "watering_norm_ml": 10000,
         "watering_note": "Очень засухоустойчива; избегать переувлажнения.",
     },
     {
@@ -76,6 +83,7 @@ SPECIES = [
         "group_and_form": "Дерево, хвойное",
         "watering_interval_days": 14,
         "watering_time": MORNING,
+        "watering_norm_ml": 12000,
     },
     {
         "name": "Тополь белый",
@@ -83,6 +91,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 20000,
         "risks": "Агрессивная корневая система; обильная поросль. Пух самца-растения "
         "может вызывать аллергию.",
     },
@@ -92,6 +101,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 5,
         "watering_time": MORNING,
+        "watering_norm_ml": 20000,
         "watering_note": "Влаголюбива; подходит для участков вблизи воды.",
     },
     {
@@ -100,6 +110,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 10,
         "watering_time": MORNING,
+        "watering_norm_ml": 14000,
         "safety": "Падение спелых плодов пачкает одежду и покрытия; плоды съедобны.",
     },
     {
@@ -108,6 +119,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 14,
         "watering_time": MORNING,
+        "watering_norm_ml": 12000,
         "risks": "Инвазивный вид: активно распространяется корневой порослью и семенами, "
         "вытесняет местную флору.",
         "safety": "Кора и семена ядовиты; ветви хрупкие при сильном ветре.",
@@ -118,6 +130,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 15000,
     },
     {
         "name": "Платан кленолистный",
@@ -125,6 +138,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 18000,
         "safety": "Плоды-шарики и ворсинки могут вызывать раздражение дыхательных путей.",
     },
     {
@@ -133,6 +147,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 10,
         "watering_time": MORNING,
+        "watering_norm_ml": 14000,
         "safety": "Крупные ветвистые колючки на стволе — опасны для детей; "
         "рекомендуются бесшипные сорта.",
     },
@@ -142,6 +157,7 @@ SPECIES = [
         "group_and_form": "Дерево, лиственное",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 18000,
         "watering_note": "Требует регулярного полива в жару; не переносит уплотнения почвы.",
     },
     {
@@ -150,6 +166,7 @@ SPECIES = [
         "group_and_form": "Кустарник",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 4000,
     },
     {
         "name": "Кизильник блестящий",
@@ -157,6 +174,7 @@ SPECIES = [
         "group_and_form": "Кустарник",
         "watering_interval_days": 10,
         "watering_time": MORNING,
+        "watering_norm_ml": 3000,
         "watering_note": "Засухоустойчив; хорошо переносит стрижку.",
     },
     {
@@ -165,6 +183,7 @@ SPECIES = [
         "group_and_form": "Кустарник",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 3500,
     },
     {
         "name": "Гибискус сирийский",
@@ -172,6 +191,7 @@ SPECIES = [
         "group_and_form": "Кустарник",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 4500,
     },
     {
         "name": "Бирючина обыкновенная",
@@ -179,6 +199,7 @@ SPECIES = [
         "group_and_form": "Кустарник",
         "watering_interval_days": 7,
         "watering_time": MORNING,
+        "watering_norm_ml": 4000,
         "safety": "Плоды и листья ядовиты — недопустимо употребление детьми.",
     },
 ]

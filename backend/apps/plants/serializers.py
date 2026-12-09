@@ -13,7 +13,8 @@ class SpeciesSerializer(serializers.ModelSerializer):
         model = Species
         fields = [
             "id", "name", "latin_name", "watering_note", "watering_interval_days",
-            "watering_time", "group_and_form", "risks", "safety", "mesozone_codes",
+            "watering_norm_ml", "watering_time", "group_and_form", "risks", "safety",
+            "mesozone_codes",
         ]
         read_only_fields = fields
 

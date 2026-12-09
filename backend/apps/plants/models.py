@@ -41,9 +41,9 @@ class Species(BaseModel):
 
     Свободный ввод вида в карточке запрещён: вид выбирается из этого
     справочника, а новый вид появляется только через заявку (Request) и
-    решение куратора. Нормы полива (watering_interval_days, watering_time) —
-    контракт для модуля watering (SC-09): расписание может ссылаться на них
-    как на источник нормы.
+    решение куратора. Нормы полива (watering_interval_days, watering_time,
+    watering_norm_ml) — контракт для модуля watering (SC-09): расписание
+    может ссылаться на них как на источник нормы.
     """
 
     name = models.CharField("Название", max_length=200)
@@ -51,6 +51,12 @@ class Species(BaseModel):
     watering_note = models.TextField("Заметка по поливу", blank=True)
     watering_interval_days = models.PositiveIntegerField(
         "Интервал полива, дней", null=True, blank=True
+    )
+    watering_norm_ml = models.PositiveIntegerField(
+        "Норма полива, мл",
+        null=True,
+        blank=True,
+        help_text="Объём воды на один полив",
     )
     watering_time = models.TimeField("Время полива", null=True, blank=True)
     group_and_form = models.CharField("Группа и форма", max_length=200, blank=True)
