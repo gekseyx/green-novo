@@ -1,4 +1,13 @@
-from .models import HistoryEntry
+from django.db.models.functions import Coalesce
+
+from .models import HistoryEntry, Photo
+
+
+def active_photos():
+    return Photo.objects.filter(archived_at__isnull=True).exclude(
+        has_children=True, consent=False,
+    ).order_by(Coalesce("taken_at", "created_at").desc(), "-pk")
+
 
 HISTORY_FIELDS = (
     "name", "species", "status", "phenophase", "latitude", "longitude",
