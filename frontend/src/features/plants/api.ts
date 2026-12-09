@@ -2,7 +2,7 @@ import { isAxiosError } from "axios";
 
 import { api } from "../../shared/api/client";
 import type {
-  Paginated, Plant, PlantHistoryEntry, PlantPhenophase, PlantSpecies,
+  Paginated, Plant, PlantHistoryEntry, PlantPhenophase, PlantPhoto, PlantSpecies,
   PlantRequest, PlantRequestStatus, PlantRequestWrite, PlantStatus, PlantWrite,
 } from "../../shared/api/types";
 
@@ -31,6 +31,39 @@ export async function fetchPlant(id: number, includeArchived: boolean, signal?: 
     params: includeArchived ? { include_archived: 1 } : {}, signal,
   });
   return data;
+}
+
+export interface PlantPhotoUpload {
+  file: File;
+  taken_at?: string;
+  has_children: boolean;
+  consent: boolean;
+}
+
+export async function uploadPlantPhoto(plantId: number, photo: PlantPhotoUpload): Promise<PlantPhoto> {
+  const body = new FormData();
+  body.append("file", photo.file);
+  if (photo.taken_at) body.append("taken_at", photo.taken_at);
+  body.append("has_children", String(photo.has_children));
+  body.append("consent", String(photo.consent));
+  const { data } = await api.post<PlantPhoto>(`/plants/${plantId}/photos/`, body);
+  return data;
+}
+
+export async function fetchPlantPhotoContent(id: number, thumbnail: boolean, signal?: AbortSignal): Promise<Blob> {
+  try {
+    // Use only the known same-origin endpoint, never URLs supplied in photo metadata.
+    const { data } = await api.get<Blob>(`/plants/photos/${id}/content/`, {
+      params: thumbnail ? { thumbnail: 1 } : {}, responseType: "blob", signal,
+    });
+    return data;
+  } catch (error) {
+    // Axios also returns JSON error bodies as blobs for this request type.
+    if (isAxiosError(error) && error.response?.data instanceof Blob) {
+      try { error.response.data = JSON.parse(await error.response.data.text()); } catch { /* Keep the generic server error. */ }
+    }
+    throw error;
+  }
 }
 
 export function fetchPlantHistory(id: number, includeArchived: boolean, page: number, signal?: AbortSignal) {
@@ -93,6 +126,7 @@ const fieldLabels: Record<string, string> = {
   publication_status: "Публикация", archived_at: "Архив", detail: "", non_field_errors: "",
   type: "Тип заявки", plant: "Растение", new_plant: "Новое растение", photo_file: "Фото",
   proposed_species: "Предложенный вид", problem_description: "Описание",
+  file: "Фотография", taken_at: "Дата съёмки", has_children: "Дети на фотографии", consent: "Согласие",
 };
 
 function errorText(value: unknown): string {
@@ -110,7 +144,10 @@ function errorText(value: unknown): string {
 export function plantError(error: unknown): string {
   if (isAxiosError(error)) {
     const data: unknown = error.response?.data;
-    if (data && typeof data === "object") return errorText(data);
+    if (data && typeof data === "object") {
+      const message = errorText(data);
+      if (message) return message;
+    }
     return error.response ? "Сервер недоступен. Попробуйте ещё раз." : "Нет связи с сервером. Проверьте подключение.";
   }
   return "Не удалось выполнить действие. Попробуйте ещё раз.";
