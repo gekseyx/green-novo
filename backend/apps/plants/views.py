@@ -1,22 +1,26 @@
 import json
 
-from django.db import transaction
+from django.core.exceptions import ValidationError as ModelValidationError
+from django.db import IntegrityError, transaction
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
-from rest_framework.exceptions import PermissionDenied, ValidationError
+from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from apps.accounts.models import ClassMembership, School, SchoolMembership, User
 
-from .models import HistoryEntry, Phenophase, Plant, PublicationStatus, Species, Status
+from .models import HistoryEntry, Phenophase, Plant, PublicationStatus, Request, Species, Status
 from .serializers import (
     HistoryEntrySerializer,
     PhenophaseSerializer,
     PlantRejectionSerializer,
     PlantSerializer,
     PublicPlantSerializer,
+    RequestApprovalSerializer,
+    RequestSerializer,
     SpeciesSerializer,
     StatusSerializer,
 )
@@ -231,6 +235,191 @@ class PlantViewSet(
         if page is not None:
             return self.get_paginated_response(self.get_serializer(page, many=True).data)
         return Response(self.get_serializer(entries, many=True).data)
+
+
+class RequestViewSet(
+    mixins.ListModelMixin,
+    mixins.CreateModelMixin,
+    mixins.RetrieveModelMixin,
+    viewsets.GenericViewSet,
+):
+    serializer_class = RequestSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        queryset = Request.objects.filter(
+            archived_at__isnull=True, school__archived_at__isnull=True,
+        ).select_related("school__responsible_teacher", "author", "curator")
+        user = self.request.user
+        if not user.is_authenticated or not user.is_active or user.is_archived:
+            return queryset.none()
+        if user.role != User.Role.ADMIN:
+            queryset = queryset.filter(school_id__in=user_school_ids(user))
+        requested_status = self.request.query_params.get("status")
+        if self.action == "list" and requested_status is not None:
+            if requested_status not in Request.Status.values:
+                raise ValidationError({"status": "Неизвестный статус заявки."})
+            queryset = queryset.filter(status=requested_status)
+        if self.request.method == "POST":
+            queryset = queryset.select_for_update(of=("self",))
+        return queryset
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        plants = Plant.objects.filter(
+            archived_at__isnull=True, school__archived_at__isnull=True,
+        )
+        user = self.request.user
+        if not user.is_authenticated or user.role != User.Role.ADMIN:
+            plants = plants.filter(school_id__in=user_school_ids(user))
+        context["request_plants"] = plants
+        return context
+
+    def lock_plants(self, ids):
+        return {
+            plant.pk: plant for plant in Plant.objects.filter(
+                pk__in=[pk for pk in ids if pk is not None],
+            ).order_by("pk").select_for_update()
+        }
+
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        if request.user.role not in (User.Role.TEACHER, User.Role.STUDENT):
+            raise PermissionDenied("Создать заявку может только участник школы.")
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        references = {
+            field: serializer.validated_data[field] for field in ("plant", "new_plant")
+            if serializer.validated_data.get(field) is not None
+        }
+        locked = self.lock_plants([plant.pk for plant in references.values()])
+        for field, original in references.items():
+            plant = locked.get(original.pk)
+            if plant is None or plant.is_archived or plant.school_id != original.school_id:
+                raise NotFound("Растение недоступно.")
+            serializer.validated_data[field] = plant
+        plant = serializer.validated_data.get("plant")
+        school = plant.school if plant is not None else author_school(request.user)
+        if school is None:
+            raise ValidationError({"detail": "Пользователь не закреплён ни за одной школой."})
+        item = Request(**serializer.validated_data, school=school, author=request.user)
+        try:
+            item.clean()
+        except ModelValidationError as exc:
+            raise ValidationError(exc.message_dict) from exc
+        try:
+            with transaction.atomic():
+                serializer.save(school=school, author=request.user)
+        except IntegrityError as exc:
+            if item.type == Request.Type.REPLACEMENT and Request.objects.filter(
+                type=Request.Type.REPLACEMENT, status=Request.Status.PENDING, plant=plant,
+            ).exists():
+                raise ValidationError(
+                    {"plant": "У этого растения уже есть открытая заявка на замену."}
+                ) from exc
+            raise
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    def require_curator(self, item):
+        user = self.request.user
+        if user.role == User.Role.ADMIN:
+            return
+        if (
+            user.role != User.Role.TEACHER
+            or item.school.responsible_teacher_id is None
+            or item.school.responsible_teacher.user_id != user.pk
+        ):
+            raise PermissionDenied(
+                "Решение принимает ответственный учитель школы или администратор."
+            )
+
+    def finish_decision(self, item, target, plant):
+        item.status = target
+        item.curator = self.request.user
+        item.resolved_at = timezone.now()
+        item.save(update_fields=["status", "curator", "resolved_at", "new_plant", "updated_at"])
+        if plant is not None:
+            HistoryEntry.objects.create(
+                object_type=HistoryEntry.ObjectType.PLANT, object_id=plant.pk,
+                field="request_status", old_value=Request.Status.PENDING, new_value=target,
+                user=self.request.user,
+            )
+
+    def pending_item(self):
+        item = self.get_object()
+        self.require_curator(item)
+        if item.status != Request.Status.PENDING:
+            raise ValidationError({"detail": "Решение по заявке уже принято."})
+        return item
+
+    @extend_schema(request=RequestApprovalSerializer, responses=RequestSerializer)
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def approve(self, request, pk=None):
+        item = self.pending_item()
+        context = self.get_serializer_context()
+        context["plant_request"] = item
+        serializer = RequestApprovalSerializer(data=request.data, context=context)
+        serializer.is_valid(raise_exception=True)
+        selected_new = serializer.validated_data.get("new_plant")
+        new_plant_id = selected_new.pk if selected_new is not None else item.new_plant_id
+        locked = self.lock_plants([item.plant_id, new_plant_id])
+        plant = locked.get(item.plant_id)
+        if plant is not None and (plant.is_archived or plant.school_id != item.school_id):
+            raise ValidationError({"plant": "Растение в архиве или не принадлежит школе заявки."})
+        before = plant_history_values(plant) if plant is not None else None
+        if item.type == Request.Type.REPLACEMENT:
+            if plant is None:
+                raise ValidationError({"plant": "Для замены необходимо растение."})
+            new_plant = locked.get(new_plant_id)
+            if new_plant_id is not None and (new_plant is None or new_plant.is_archived):
+                raise ValidationError({"new_plant": "Новое растение недоступно."})
+            if new_plant is not None:
+                if new_plant.school_id != item.school_id or new_plant.pk == plant.pk:
+                    raise ValidationError(
+                        {"new_plant": "Новое растение должно быть другим в той же школе."}
+                    )
+                item.new_plant = new_plant
+            replacement_status = Status.objects.filter(name="Требуется замена").first()
+            if replacement_status is None:
+                raise ValidationError({"detail": "В справочнике нет статуса «Требуется замена»."})
+            plant.status = replacement_status
+            plant.save(update_fields=["status", "updated_at"])
+            plant.archive()
+        else:
+            if item.type == Request.Type.CORRECTION and plant is None:
+                raise ValidationError({"plant": "Для исправления необходимо растение."})
+            species = serializer.validated_data.get("species_id")
+            if species is not None:
+                species = Species.objects.select_for_update().get(pk=species.pk)
+                if species.is_archived:
+                    raise ValidationError({"species_id": "Вид находится в архиве."})
+            else:
+                name = item.proposed_species.strip()
+                if not name:
+                    raise ValidationError({"species_id": "Выберите вид или укажите его в заявке."})
+                species, _ = Species.objects.select_for_update().get_or_create(
+                    name_key=name.casefold(), archived_at__isnull=True, defaults={"name": name},
+                )
+            if plant is not None:
+                plant.species = species
+                plant.save(update_fields=["species", "updated_at"])
+        if plant is not None:
+            record_plant_changes(plant, before, request.user)
+        self.finish_decision(item, Request.Status.APPROVED, plant)
+        return Response(self.get_serializer(item).data)
+
+    @extend_schema(request=None, responses=RequestSerializer)
+    @action(detail=True, methods=["post"])
+    @transaction.atomic
+    def reject(self, request, pk=None):
+        item = self.pending_item()
+        plant = (
+            Plant.objects.select_for_update().get(pk=item.plant_id)
+            if item.plant_id is not None else None
+        )
+        self.finish_decision(item, Request.Status.REJECTED, plant)
+        return Response(self.get_serializer(item).data)
 
 
 class SpeciesViewSet(viewsets.ReadOnlyModelViewSet):

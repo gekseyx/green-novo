@@ -1,7 +1,8 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
+from rest_framework.exceptions import NotFound
 
-from .models import HistoryEntry, Phenophase, Plant, Project, Species, Status
+from .models import HistoryEntry, Phenophase, Plant, Project, Request, Species, Status
 
 User = get_user_model()
 
@@ -16,6 +17,78 @@ class SpeciesSerializer(serializers.ModelSerializer):
             "watering_time", "group_and_form", "risks", "safety", "mesozone_codes",
         ]
         read_only_fields = fields
+
+
+class SchoolPlantField(serializers.PrimaryKeyRelatedField):
+    def get_queryset(self):
+        return self.context["request_plants"]
+
+    def to_internal_value(self, data):
+        try:
+            return super().to_internal_value(data)
+        except serializers.ValidationError as exc:
+            if exc.get_codes() == ["does_not_exist"]:
+                raise NotFound("Растение недоступно.") from exc
+            raise
+
+
+class RequestSerializer(serializers.ModelSerializer):
+    plant = SchoolPlantField(queryset=Plant.objects.none(), required=False, allow_null=True)
+    new_plant = SchoolPlantField(queryset=Plant.objects.none(), required=False, allow_null=True)
+    author_role = serializers.CharField(source="author.role", read_only=True)
+    curator_role = serializers.CharField(source="curator.role", read_only=True, default=None)
+
+    class Meta:
+        model = Request
+        fields = [
+            "id", "type", "school", "plant", "new_plant", "proposed_species", "photo_file",
+            "problem_description", "author_role", "curator_role", "status", "resolved_at",
+            "created_at", "updated_at", "archived_at",
+        ]
+        read_only_fields = [
+            "id", "school", "author_role", "curator_role", "status", "resolved_at",
+            "created_at", "updated_at", "archived_at",
+        ]
+        # Уникальность замены проверяется через clean() под блокировкой растения.
+        validators = []
+
+    def validate(self, attrs):
+        kind = attrs["type"]
+        plant = attrs.get("plant")
+        new_plant = attrs.get("new_plant")
+        if kind in (Request.Type.CORRECTION, Request.Type.REPLACEMENT) and plant is None:
+            raise serializers.ValidationError({"plant": "Укажите растение."})
+        if kind == Request.Type.NEW_SPECIES and not attrs.get("proposed_species"):
+            raise serializers.ValidationError({"proposed_species": "Укажите предложенный вид."})
+        if new_plant is not None:
+            if kind != Request.Type.REPLACEMENT:
+                raise serializers.ValidationError({"new_plant": "Только для заявки на замену."})
+            if new_plant.school_id != plant.school_id:
+                raise NotFound("Новое растение принадлежит другой школе.")
+            if new_plant.pk == plant.pk:
+                raise serializers.ValidationError({"new_plant": "Выберите другое растение."})
+        return attrs
+
+
+class RequestApprovalSerializer(serializers.Serializer):
+    species_id = serializers.PrimaryKeyRelatedField(
+        queryset=Species.objects.filter(archived_at__isnull=True), required=False,
+    )
+    new_plant = SchoolPlantField(queryset=Plant.objects.none(), required=False)
+
+    def validate(self, attrs):
+        item = self.context["plant_request"]
+        if item.type == Request.Type.REPLACEMENT and "species_id" in attrs:
+            raise serializers.ValidationError({"species_id": "Не применяется к замене растения."})
+        if "new_plant" in attrs:
+            if item.type != Request.Type.REPLACEMENT:
+                raise serializers.ValidationError({"new_plant": "Только для заявки на замену."})
+            plant = attrs["new_plant"]
+            if plant.school_id != item.school_id:
+                raise NotFound("Новое растение принадлежит другой школе.")
+            if plant.pk == item.plant_id:
+                raise serializers.ValidationError({"new_plant": "Выберите другое растение."})
+        return attrs
 
 
 class StatusSerializer(serializers.ModelSerializer):

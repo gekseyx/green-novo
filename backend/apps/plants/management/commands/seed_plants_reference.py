@@ -198,7 +198,9 @@ class Command(BaseCommand):
         for data in PHENOPHASES:
             Phenophase.objects.update_or_create(name=data["name"], defaults=data)
         for data in SPECIES:
-            Species.objects.update_or_create(name=data["name"], defaults=data)
+            Species.objects.update_or_create(
+                name_key=data["name"].strip().casefold(), archived_at__isnull=True, defaults=data,
+            )
 
         self.stdout.write(
             self.style.SUCCESS(

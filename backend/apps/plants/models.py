@@ -47,6 +47,7 @@ class Species(BaseModel):
     """
 
     name = models.CharField("Название", max_length=200)
+    name_key = models.CharField(max_length=600, editable=False, blank=True)
     latin_name = models.CharField("Латинское название", max_length=200, blank=True)
     watering_note = models.TextField("Заметка по поливу", blank=True)
     watering_interval_days = models.PositiveIntegerField(
@@ -62,6 +63,22 @@ class Species(BaseModel):
         ordering = ["name"]
         verbose_name = "Вид растения"
         verbose_name_plural = "Виды растений"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["name_key"], condition=models.Q(archived_at__isnull=True),
+                name="plants_active_species_name_key",
+            ),
+        ]
+
+    def clean(self):
+        super().clean()
+        self.name_key = self.name.strip().casefold()
+
+    def save(self, *args, **kwargs):
+        self.name_key = self.name.strip().casefold()
+        if kwargs.get("update_fields") is not None and "name" in kwargs["update_fields"]:
+            kwargs["update_fields"] = set(kwargs["update_fields"]) | {"name_key"}
+        return super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return self.name
@@ -375,6 +392,13 @@ class Request(BaseModel):
         ordering = ["-created_at"]
         verbose_name = "Заявка"
         verbose_name_plural = "Заявки"
+        constraints = [
+            models.UniqueConstraint(
+                fields=["plant"],
+                condition=models.Q(type="replacement", status="pending"),
+                name="plants_one_pending_replacement",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.get_type_display()} #{self.pk} ({self.get_status_display()})"
