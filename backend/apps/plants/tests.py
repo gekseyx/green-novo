@@ -231,9 +231,11 @@ class PlantsApiTests(APITestCase):
         payload.update(overrides)
         return payload
 
-    def test_requires_authentication(self):
+    def test_anonymous_list_hides_drafts(self):
+        """Публичная выдача не раскрывает черновики школ."""
         response = self.client.get(reverse("plants-list"))
-        self.assertEqual(response.status_code, http_status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 0)
 
     def test_create_sets_school_from_profile_and_default_status(self):
         """Школа подставляется из профиля; статус по умолчанию — первый по порядку."""
