@@ -24,6 +24,8 @@ import { DiaryPage } from "../features/diary/pages/DiaryPage";
 import { PlantDetailPage } from "../features/plants/pages/PlantDetailPage";
 import { PlantFormPage } from "../features/plants/pages/PlantFormPage";
 import { PlantsPage } from "../features/plants/pages/PlantsPage";
+import { PublicMapPage } from "../features/plants/pages/PublicMapPage";
+import { PublicPlantPage } from "../features/plants/pages/PublicPlantPage";
 import { ProfilePage } from "../features/profile/pages/ProfilePage";
 import { WateringPage } from "../features/watering/pages/WateringPage";
 import { useAuthStore } from "../shared/stores/auth";
@@ -51,6 +53,8 @@ export function App() {
     <IonApp>
       <IonReactRouter>
         <IonRouterOutlet>
+          <Route path="/map" element={<PublicMapPage />} />
+          <Route path="/public/plants/:id" element={<PublicPlantPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register/teacher" element={<TeacherRegisterPage />} />
           <Route path="/register/student/:inviteUuid" element={<StudentRegisterPage />} />

@@ -240,6 +240,27 @@ class PublicPlantSerializer(PlantSerializer):
         ]
 
 
+class MapNameSerializer(serializers.Serializer):
+    name = serializers.CharField(read_only=True)
+
+
+class MapStatusSerializer(MapNameSerializer):
+    color = serializers.CharField(read_only=True)
+
+
+class PublicMapPlantSerializer(serializers.ModelSerializer):
+    """Explicit public allowlist: no school IDs, people or photo URLs."""
+
+    school = MapNameSerializer(read_only=True)
+    species = MapNameSerializer(read_only=True, allow_null=True)
+    status = MapStatusSerializer(read_only=True)
+
+    class Meta:
+        model = Plant
+        fields = ["id", "name", "latitude", "longitude", "status", "species", "school"]
+        read_only_fields = fields
+
+
 class PlantRejectionSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
     comment = serializers.CharField(max_length=2000)

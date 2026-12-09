@@ -18,6 +18,7 @@ from .serializers import (
     PhenophaseSerializer,
     PlantRejectionSerializer,
     PlantSerializer,
+    PublicMapPlantSerializer,
     PublicPlantSerializer,
     RequestApprovalSerializer,
     RequestSerializer,
@@ -78,6 +79,8 @@ class PlantViewSet(
         return super().get_permissions()
 
     def get_serializer_class(self):
+        if self.action == "map":
+            return PublicMapPlantSerializer
         if self.is_public_view():
             return PublicPlantSerializer
         if self.action == "history":
@@ -115,6 +118,23 @@ class PlantViewSet(
         if self.request.method in ("POST", "PUT", "PATCH"):
             queryset = queryset.select_for_update(of=("self",))
         return queryset
+
+    @extend_schema(responses=PublicMapPlantSerializer(many=True))
+    @action(
+        detail=False, methods=["get"], permission_classes=[AllowAny],
+        authentication_classes=[], pagination_class=None, filter_backends=[],
+    )
+    def map(self, request):
+        # Deliberately independent of the authenticated school queryset and filters.
+        plants = Plant.objects.filter(
+            publication_status=PublicationStatus.PUBLISHED,
+            archived_at__isnull=True,
+            school__archived_at__isnull=True,
+        ).select_related("school", "species", "status").only(
+            "id", "name", "latitude", "longitude",
+            "school__name", "species__name", "status__name", "status__color",
+        ).order_by("id")
+        return Response(self.get_serializer(plants, many=True).data)
 
     def create(self, request, *args, **kwargs):
         school = author_school(request.user)

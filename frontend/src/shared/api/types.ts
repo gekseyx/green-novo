@@ -125,6 +125,20 @@ export interface PlantHistoryEntry {
   created_at: string;
 }
 
+export interface PublicMapPlant {
+  id: number;
+  name: string;
+  latitude: number;
+  longitude: number;
+  status: { name: string; color: string };
+  species: { name: string } | null;
+  school: { name: string };
+}
+
+export interface PublicPlantDetail extends PublicMapPlant {
+  place_description: string;
+}
+
 export interface WateringSchedule {
   id: string;
   plant: string;
