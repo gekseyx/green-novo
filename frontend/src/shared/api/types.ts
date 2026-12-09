@@ -45,14 +45,84 @@ export interface User {
   date_joined: string;
 }
 
-export interface Plant {
-  id: string;
-  owner: string;
+export type PlantPublicationStatus = "draft" | "pending" | "published";
+
+export interface PlantSpecies {
+  id: number;
   name: string;
-  species: string;
-  description: string;
+  latin_name: string;
+  watering_note: string;
+  watering_interval_days: number | null;
+  watering_norm_ml: number | null;
+  watering_time: string | null;
+  group_and_form: string;
+  risks: string;
+  safety: string;
+  mesozone_codes: string;
+}
+
+export interface PlantStatus {
+  id: number;
+  name: string;
+  color: string;
+  order: number;
+}
+
+export interface PlantPhenophase {
+  id: number;
+  name: string;
+  order: number;
+}
+
+export interface Plant {
+  id: number;
+  school: { id: string; name: string };
+  project: { id: number; name: string } | null;
+  species: PlantSpecies | null;
+  status: PlantStatus;
+  phenophase: PlantPhenophase | null;
+  responsible_user: UserRef | null;
+  name: string;
+  place_description: string;
+  planting_date: string;
+  last_watering_at: string | null;
+  last_pruning_at: string | null;
+  last_fertilizing_at: string | null;
+  latitude: number;
+  longitude: number;
+  soil_type: string;
+  soil_moisture_target_percent: number | null;
+  use_weather_forecast: boolean;
+  publication_status: PlantPublicationStatus;
   created_at: string;
   updated_at: string;
+  archived_at: string | null;
+}
+
+export interface PlantWrite {
+  name: string;
+  species_id: number | null;
+  status_id: number;
+  phenophase_id: number | null;
+  place_description: string;
+  planting_date: string;
+  last_pruning_at: string | null;
+  latitude: number;
+  longitude: number;
+  soil_type: string;
+  soil_moisture_target_percent: number | null;
+  use_weather_forecast: boolean;
+}
+
+export interface PlantHistoryEntry {
+  id: number;
+  object_type: "plant";
+  object_id: number;
+  field: string;
+  old_value: string;
+  new_value: string;
+  user_role: UserRole;
+  created_at: string;
 }
 
 export interface WateringSchedule {
