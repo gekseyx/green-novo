@@ -1,0 +1,92 @@
+.public-map-page {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.public-map-page h1,
+.public-plant-detail h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.public-plant-map {
+  height: 58vh;
+  height: 58dvh;
+  min-height: 340px;
+  max-height: 720px;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--ion-color-light-shade);
+  z-index: 0;
+}
+
+.public-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 12px 0;
+}
+
+.public-plant-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.public-status-dot {
+  width: 12px;
+  height: 12px;
+  border: 1px solid #243b33;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.public-plant-popup {
+  min-width: 150px;
+  max-width: 240px;
+  overflow-wrap: anywhere;
+}
+
+.public-plant-popup p {
+  margin: 8px 0;
+}
+
+.public-plant-popup a {
+  display: block;
+  padding: 12px 0 4px;
+}
+
+.public-map-list {
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+
+.public-map-list summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+
+.public-map-list li {
+  margin: 12px 0;
+}
+
+.public-plant-detail {
+  max-width: 720px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+
+.public-plant-caption,
+.public-plant-detail dt {
+  color: var(--ion-color-medium);
+}
+
+.public-plant-detail dt {
+  margin-top: 20px;
+}
+
+.public-plant-detail dd {
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}

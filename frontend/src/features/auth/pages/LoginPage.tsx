@@ -77,6 +77,10 @@ export function LoginPage() {
             </IonButton>
           </form>
 
+          <IonButton expand="block" fill="outline" routerLink="/map">
+            Зелёная карта · без входа
+          </IonButton>
+
           <IonButton expand="block" fill="clear" color="medium" routerLink="/register/teacher">
             Заявка учителя
           </IonButton>

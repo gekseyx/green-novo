@@ -45,6 +45,9 @@ export function PlantsPage() {
         </IonToolbar>
       </IonHeader>
       <IonContent>
+        <div className="ion-padding-horizontal">
+          <IonButton fill="outline" routerLink="/map">Зелёная карта города</IonButton>
+        </div>
         <div className="ion-padding-horizontal"><IonButton fill="outline" routerLink="/plants/requests">Заявки</IonButton></div>
         {staff && (
           <IonSegment value={mode} onIonChange={(event) => {
