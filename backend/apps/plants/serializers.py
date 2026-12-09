@@ -1,7 +1,7 @@
 from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-from .models import Phenophase, Plant, Project, Species, Status
+from .models import HistoryEntry, Phenophase, Plant, Project, Species, Status
 
 User = get_user_model()
 
@@ -115,7 +115,7 @@ class PlantSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id", "school", "project", "species", "status", "phenophase",
             "responsible_user", "last_watering_at", "last_fertilizing_at",
-            "created_at", "updated_at", "archived_at",
+            "created_at", "updated_at", "archived_at", "publication_status",
         ]
 
     def get_school(self, obj: Plant) -> dict:
@@ -130,6 +130,18 @@ class PlantSerializer(serializers.ModelSerializer):
         return {"user_id": user.pk, "username": user.username, "name": name or None}
 
     def validate(self, attrs):
+        if "publication_status" in self.initial_data:
+            raise serializers.ValidationError(
+                {"publication_status": "Используйте действия submit, publish и reject."}
+            )
+        if (
+            self.instance is not None
+            and self.instance.species_id is None
+            and attrs.get("species") is not None
+        ):
+            raise serializers.ValidationError(
+                {"species_id": "Подтверждение неизвестного вида возможно только через заявку."}
+            )
         # Проект привязывается только внутри своей школы. Школа карточки при
         # создании — из context["school"] (выставляет view), при обновлении —
         # сама карточка (школа не меняется).
@@ -144,3 +156,28 @@ class PlantSerializer(serializers.ModelSerializer):
                     {"project_id": "Проект принадлежит другой школе."}
                 )
         return attrs
+
+
+class PublicPlantSerializer(PlantSerializer):
+    class Meta(PlantSerializer.Meta):
+        fields = [
+            field for field in PlantSerializer.Meta.fields
+            if field not in ("responsible_user", "responsible_user_id")
+        ]
+
+
+class PlantRejectionSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500)
+    comment = serializers.CharField(max_length=2000)
+
+
+class HistoryEntrySerializer(serializers.ModelSerializer):
+    user_role = serializers.CharField(source="user.role", read_only=True)
+
+    class Meta:
+        model = HistoryEntry
+        fields = [
+            "id", "object_type", "object_id", "field", "old_value", "new_value",
+            "user_role", "created_at",
+        ]
+        read_only_fields = fields
