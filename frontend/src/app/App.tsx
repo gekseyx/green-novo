@@ -21,6 +21,8 @@ import { TeacherDetailPage } from "../features/auth/pages/TeacherDetailPage";
 import { TeacherRegisterPage } from "../features/auth/pages/TeacherRegisterPage";
 import { TeachersPage } from "../features/auth/pages/TeachersPage";
 import { DiaryPage } from "../features/diary/pages/DiaryPage";
+import { PlantDetailPage } from "../features/plants/pages/PlantDetailPage";
+import { PlantFormPage } from "../features/plants/pages/PlantFormPage";
 import { PlantsPage } from "../features/plants/pages/PlantsPage";
 import { ProfilePage } from "../features/profile/pages/ProfilePage";
 import { WateringPage } from "../features/watering/pages/WateringPage";
@@ -59,6 +61,9 @@ export function App() {
                 <IonTabs>
                   <IonRouterOutlet>
                     <Route path="/plants" element={<PlantsPage />} />
+                    <Route path="/plants/new" element={<PlantFormPage />} />
+                    <Route path="/plants/:id/edit" element={<PlantFormPage />} />
+                    <Route path="/plants/:id" element={<PlantDetailPage />} />
                     <Route path="/watering" element={<WateringPage />} />
                     <Route path="/diary" element={<DiaryPage />} />
                     <Route path="/teachers" element={<TeachersPage />} />

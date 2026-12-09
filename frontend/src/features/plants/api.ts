@@ -1,0 +1,92 @@
+import { isAxiosError } from "axios";
+
+import { api } from "../../shared/api/client";
+import type {
+  Paginated, Plant, PlantHistoryEntry, PlantPhenophase, PlantSpecies,
+  PlantStatus, PlantWrite,
+} from "../../shared/api/types";
+
+async function fetchAll<T>(path: string, params: Record<string, string | number> = {}, signal?: AbortSignal): Promise<T[]> {
+  const results: T[] = [];
+  let page = 1;
+  for (;;) {
+    const { data } = await api.get<Paginated<T>>(path, { params: { ...params, page }, signal });
+    results.push(...data.results);
+    if (!data.next) return results;
+    page += 1;
+  }
+}
+
+export function fetchPlants(mode: "active" | "pending" | "archive", signal?: AbortSignal): Promise<Plant[]> {
+  const params: Record<string, string | number> = {};
+  if (mode === "pending") params.publication_status = "pending";
+  if (mode === "archive") params.include_archived = 1;
+  return fetchAll<Plant>("/plants/", params, signal).then((plants) =>
+    mode === "archive" ? plants.filter((plant) => plant.archived_at !== null) : plants,
+  );
+}
+
+export async function fetchPlant(id: number, includeArchived: boolean, signal?: AbortSignal): Promise<Plant> {
+  const { data } = await api.get<Plant>(`/plants/${id}/`, {
+    params: includeArchived ? { include_archived: 1 } : {}, signal,
+  });
+  return data;
+}
+
+export function fetchPlantHistory(id: number, includeArchived: boolean, page: number, signal?: AbortSignal) {
+  return api.get<Paginated<PlantHistoryEntry>>(`/plants/${id}/history/`, {
+    params: { page, ...(includeArchived ? { include_archived: 1 } : {}) }, signal,
+  }).then(({ data }) => data);
+}
+
+export async function fetchReferences(signal?: AbortSignal) {
+  const [species, statuses, phenophases] = await Promise.all([
+    fetchAll<PlantSpecies>("/plants/species/", {}, signal),
+    fetchAll<PlantStatus>("/plants/statuses/", {}, signal),
+    fetchAll<PlantPhenophase>("/plants/phenophases/", {}, signal),
+  ]);
+  return { species, statuses, phenophases };
+}
+
+export async function savePlant(payload: Partial<PlantWrite>, id?: number): Promise<Plant> {
+  const { data } = id === undefined
+    ? await api.post<Plant>("/plants/", payload)
+    : await api.patch<Plant>(`/plants/${id}/`, payload);
+  return data;
+}
+
+export type PlantAction = "submit" | "publish" | "reject" | "archive" | "restore";
+
+export async function actOnPlant(id: number, action: PlantAction, rejection?: { reason: string; comment: string }): Promise<Plant> {
+  const { data } = await api.post<Plant>(`/plants/${id}/${action}/`, rejection ?? {});
+  return data;
+}
+
+const fieldLabels: Record<string, string> = {
+  name: "Название", species_id: "Вид", status_id: "Состояние", phenophase_id: "Фенофаза",
+  place_description: "Описание места", planting_date: "Дата посадки", last_pruning_at: "Дата кронирования",
+  latitude: "Широта", longitude: "Долгота", soil_type: "Тип почвы",
+  soil_moisture_target_percent: "Целевая влажность", reason: "Причина", comment: "Комментарий",
+  publication_status: "Публикация", archived_at: "Архив", detail: "", non_field_errors: "",
+};
+
+function errorText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(errorText).join(" ");
+  if (value && typeof value === "object") {
+    return Object.entries(value).map(([key, detail]) => {
+      const label = fieldLabels[key] ?? key;
+      return `${label ? `${label}: ` : ""}${errorText(detail)}`;
+    }).join(" ");
+  }
+  return "";
+}
+
+export function plantError(error: unknown): string {
+  if (isAxiosError(error)) {
+    const data: unknown = error.response?.data;
+    if (data && typeof data === "object") return errorText(data);
+    return error.response ? "Сервер недоступен. Попробуйте ещё раз." : "Нет связи с сервером. Проверьте подключение.";
+  }
+  return "Не удалось выполнить действие. Попробуйте ещё раз.";
+}
