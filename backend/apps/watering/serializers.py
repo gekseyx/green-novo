@@ -1,12 +1,57 @@
+from datetime import timedelta
+
+from django.utils import timezone
 from rest_framework import serializers
 
-from .models import WateringSchedule
+from .models import WateringLog, WateringSchedule
 
 
 class WateringScheduleSerializer(serializers.ModelSerializer):
+    status = serializers.SerializerMethodField()
+    weather_adjustment_enabled = serializers.BooleanField(
+        source="plant.use_weather_forecast", read_only=True
+    )
+
     class Meta:
         model = WateringSchedule
         fields = [
-            "id", "interval_days", "notes", "created_at", "updated_at",
+            "id", "plant", "owner", "norm_source", "interval_days", "preferred_watering_time",
+            "notes", "last_watered_at", "next_watering_date", "status",
+            "weather_adjustment_enabled", "created_at", "updated_at",
         ]
-        read_only_fields = ["id", "created_at", "updated_at"]
+        read_only_fields = [
+            "id", "plant", "owner", "norm_source", "last_watered_at", "next_watering_date",
+            "status", "weather_adjustment_enabled", "created_at", "updated_at",
+        ]
+
+    def get_status(self, schedule):
+        now = timezone.now()
+        if schedule.last_watered_at and now - schedule.last_watered_at < timedelta(hours=24):
+            return "just_watered"
+        if schedule.next_watering_date is None:
+            return None
+        today = timezone.localdate(now)
+        if schedule.next_watering_date < today:
+            return "overdue"
+        if schedule.next_watering_date == today:
+            return "watering_today"
+        return "in_schedule"
+
+
+class ScheduleCreateSerializer(serializers.Serializer):
+    plant = serializers.IntegerField(min_value=1)
+    interval_days = serializers.IntegerField(min_value=1)
+    preferred_watering_time = serializers.TimeField(required=False, allow_null=True)
+    notes = serializers.CharField(required=False, allow_blank=True)
+
+
+class WateringLogSerializer(serializers.ModelSerializer):
+    plant = serializers.IntegerField(source="schedule.plant_id", read_only=True)
+
+    class Meta:
+        model = WateringLog
+        fields = [
+            "id", "plant", "schedule", "watered_by", "watered_at", "scheduled_next_date",
+            "status", "created_at",
+        ]
+        read_only_fields = fields

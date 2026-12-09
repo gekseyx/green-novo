@@ -16,15 +16,14 @@ class WateringApiTests(APITestCase):
         response = self.client.get(reverse("watering-schedules-list"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    def test_create_and_list_schedules(self):
+    def test_schedule_requires_a_plant(self):
         response = self.client.post(
             reverse("watering-schedules-list"),
             {"interval_days": 5, "notes": "Поливать утром"},
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
         listing = self.client.get(reverse("watering-schedules-list"))
         self.assertEqual(listing.status_code, status.HTTP_200_OK)
-        self.assertEqual(listing.data["count"], 1)
-        self.assertEqual(listing.data["results"][0]["interval_days"], 5)
+        self.assertEqual(listing.data["count"], 0)
