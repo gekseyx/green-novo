@@ -173,6 +173,22 @@ class PlantModelTests(TestCase):
         first.save()
         second.full_clean()
 
+    def test_watering_cancel_request_requires_plant_in_clean(self):
+        """Заявка на отмену полива обязана ссылаться на растение (clean)."""
+        user = User.objects.create_user(username="T0010", password=PASSWORD)
+        request = Request(
+            type=Request.Type.WATERING_CANCEL,
+            school=self.school,
+            problem_description="Полив отмечен ошибочно",
+            author=user,
+        )
+        with self.assertRaises(ValidationError) as caught:
+            request.full_clean()
+        self.assertIn("plant", caught.exception.message_dict)
+
+        request.plant = make_plant(self.school, self.healthy)
+        request.full_clean()
+
     def test_plant_archive_and_restore(self):
         """Растение архивируется, а не удаляется."""
         plant = make_plant(self.school, self.healthy)
@@ -300,6 +316,34 @@ class PlantsApiTests(APITestCase):
         self.assertEqual(response.data["soil_type"], "чернозём")
         self.assertEqual(response.data["soil_moisture_target_percent"], 60)
         self.assertFalse(response.data["use_weather_forecast"])
+
+    def test_is_outdoor_defaults_true_and_is_writable(self):
+        """is_outdoor по умолчанию True, принимается при создании и обновлении."""
+        response = self.client.post(
+            reverse("plants-list"), self._plant_payload(), format="json",
+            **self._auth(self.teacher),
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_201_CREATED)
+        self.assertTrue(response.data["is_outdoor"])
+        plant = Plant.objects.get(pk=response.data["id"])
+        self.assertTrue(plant.is_outdoor)
+
+        response = self.client.patch(
+            reverse("plants-detail", args=[plant.pk]), {"is_outdoor": False}, format="json",
+            **self._auth(self.teacher),
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK)
+        self.assertFalse(response.data["is_outdoor"])
+        plant.refresh_from_db()
+        self.assertFalse(plant.is_outdoor)
+
+        response = self.client.post(
+            reverse("plants-list"), self._plant_payload(is_outdoor=False), format="json",
+            **self._auth(self.teacher),
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_201_CREATED)
+        self.assertFalse(response.data["is_outdoor"])
+        self.assertFalse(Plant.objects.get(pk=response.data["id"]).is_outdoor)
 
     def test_create_by_student_uses_class_school(self):
         """Школа карточки ученика — школа его класса."""
