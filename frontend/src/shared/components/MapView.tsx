@@ -25,7 +25,7 @@ function parseStartPosition(raw: string | undefined): [number, number] | null {
  * добавляют через onReady(map) стандартными средствами maplibre-gl.
  */
 interface MapViewProps {
-  /** Фиксированный центр; без него — фолбэк из .env, затем местоположение пользователя. */
+  /** Фиксированный центр [широта, долгота]; без него — фолбэк из .env, затем местоположение пользователя. */
   center?: [number, number];
   zoom?: number;
   className?: string;
@@ -64,11 +64,12 @@ export function MapView({ center, zoom = 13, className, onReady, onTileError }: 
     if (!container) return;
     // Карта всегда открывается на стартовой позиции из .env; местоположение
     // запрашиваем после открытия и подхватываем flyTo-перелётом.
+    // Env и center — [широта, долгота], MapLibre же ждёт [долгота, широта].
     const start = center ?? parseStartPosition(import.meta.env.MAP_START_POSITION) ?? DEFAULT_START_POSITION;
     const map = new MapLibreMap({
       container,
       style: makeOsmStyle(),
-      center: start,
+      center: [start[1], start[0]],
       zoom,
       scrollZoom: false,
     });
