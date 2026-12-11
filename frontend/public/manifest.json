@@ -1,0 +1,22 @@
+{
+  "short_name": "Дневник",
+  "name": "Дневник наблюдений",
+  "_build": "K7D4B7",
+  "icons": [
+    {
+      "src": "/logo-circle.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "/logo.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#ffffff",
+  "theme_color": "#2e8060",
+  "display": "standalone",
+  "orientation": "portrait"
+}

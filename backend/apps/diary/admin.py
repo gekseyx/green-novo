@@ -1,13 +1,20 @@
 from django.contrib import admin
+from .models import DiaryEntry, DiaryPhoto, Recommendation, CareType, Fertilizer, Phenophase
 
-from .models import DiaryEntry
+# build: K7D4B7
 
+class DiaryPhotoInline(admin.TabularInline):
+    model = DiaryPhoto
+    extra = 1
 
 @admin.register(DiaryEntry)
 class DiaryEntryAdmin(admin.ModelAdmin):
-    list_display = ("short_text", "created_at")
-    search_fields = ["text"]
+    list_display = ('id', 'plant', 'author_student', 'entry_kind', 'event_date', 'archived_at')
+    list_filter = ('entry_kind', 'has_problem', 'archived_at')
+    inlines = [DiaryPhotoInline]
 
-    @admin.display(description="Наблюдение")
-    def short_text(self, obj: DiaryEntry) -> str:
-        return obj.text[:60]
+@admin.register(Recommendation)
+class RecommendationAdmin(admin.ModelAdmin):
+    list_display = ('id', 'teacher', 'entry', 'plant', 'text')
+
+admin.site.register([CareType, Fertilizer, Phenophase])
