@@ -7,12 +7,25 @@ import "maplibre-gl/dist/maplibre-gl.css";
 // (scripts/copy-maplibre-worker.mjs) и раздаётся как статика.
 setWorkerUrl(`${import.meta.env.BASE_URL}maplibre-gl-worker.mjs`);
 
+// Фолбэк стартовой позиции, если MAP_START_POSITION не задан или невалиден.
+const DEFAULT_START_POSITION: [number, number] = [44.723771, 37.768813];
+
+function parseStartPosition(raw: string | undefined): [number, number] | null {
+  if (!raw) return null;
+  const parts = raw.replace(/[[\]\s]/g, "").split(",").map(Number);
+  const [latitude, longitude] = parts;
+  if (parts.length !== 2 || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return null;
+  if (Math.abs(latitude) > 90 || Math.abs(longitude) > 180) return null;
+  return [latitude, longitude];
+}
+
 /**
  * Базовая карта OpenStreetMap (MapLibre GL JS, растровые тайлы). Каркас:
  * команды используют <MapView> внутри своих страниц, а свои источники/слои
  * добавляют через onReady(map) стандартными средствами maplibre-gl.
  */
 interface MapViewProps {
+  /** Фиксированный центр; без него — текущее местоположение или фолбэк из .env. */
   center?: [number, number];
   zoom?: number;
   className?: string;
@@ -39,7 +52,7 @@ function makeOsmStyle(): StyleSpecification {
   };
 }
 
-export function MapView({ center = [44.723, 37.769], zoom = 13, className, onReady, onTileError }: MapViewProps) {
+export function MapView({ center, zoom = 13, className, onReady, onTileError }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
   const onTileErrorRef = useRef(onTileError);
@@ -49,13 +62,30 @@ export function MapView({ center = [44.723, 37.769], zoom = 13, className, onRea
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    // Явный center страницы приоритетен; иначе старт с фолбэка из .env, а
+    // полученное местоположение пользователя подхватываем flyTo-перелётом.
+    const start = center ?? parseStartPosition(import.meta.env.MAP_START_POSITION) ?? DEFAULT_START_POSITION;
     const map = new MapLibreMap({
       container,
       style: makeOsmStyle(),
-      center,
+      center: start,
       zoom,
       scrollZoom: false,
     });
+    let disposed = false;
+    let userMoved = false;
+    map.on("dragstart", () => { userMoved = true; });
+    if (!center && "geolocation" in navigator) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          // Геолокация требует HTTPS; отказ/таймаут оставляют фолбэк.
+          if (disposed || userMoved) return;
+          map.flyTo({ center: [position.coords.longitude, position.coords.latitude], zoom });
+        },
+        () => { /* местоположение недоступно — остаёмся на стартовой позиции */ },
+        { timeout: 10_000, maximumAge: 300_000 },
+      );
+    }
     // Ionic can reveal a cached page after MapLibre's initial size calculation.
     const observer = new ResizeObserver(() => map.resize());
     observer.observe(container);
@@ -65,6 +95,7 @@ export function MapView({ center = [44.723, 37.769], zoom = 13, className, onRea
     });
     map.on("load", () => onReadyRef.current?.(map));
     return () => {
+      disposed = true;
       observer.disconnect();
       map.remove();
     };

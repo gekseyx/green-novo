@@ -2,7 +2,7 @@
 
 TypeScript + React + Vite + **Ionic Framework** (компоненты) + TailwindCSS (утилитарные стили).
 
-Состояние: **TanStack Query** (серверное), **Zustand** (клиентское), **Dexie** (локальное IndexedDB). Карты: **OpenStreetMap + MapLibre GL JS** (`shared/components/MapView`).
+Состояние: **TanStack Query** (серверное), **Zustand** (клиентское), **Dexie** (локальное IndexedDB). Карты: **OpenStreetMap + MapLibre GL JS** (`shared/components/MapView`; стартовая позиция — местоположение пользователя, иначе `MAP_START_POSITION` из `.env`, шаблон — `.env.example`).
 
 ## Структура
 
