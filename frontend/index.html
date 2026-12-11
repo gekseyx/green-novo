@@ -14,10 +14,6 @@
     <!-- primary из палитры бренда (docs/06-brandbook.md) -->
     <meta name="theme-color" content="#2e8060" />
     <title>Укоренись в Новороссийске</title>
-    
-    <!-- PWA: Подключение манифеста -->
-    <link rel="manifest" href="/manifest.json" />
-    
     <!-- add to homescreen for ios -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Укоренись в Новороссийске" />
@@ -29,18 +25,5 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
-    
-    <!-- PWA: Регистрация Service Worker -->
-    <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').then(registration => {
-            console.log('PWA Service Worker зарегистрирован!');
-          }).catch(err => {
-            console.log('Ошибка регистрации Service Worker: ', err);
-          });
-        });
-      }
-    </script>
   </body>
 </html>
