@@ -66,7 +66,11 @@ class RequestSerializer(serializers.ModelSerializer):
         kind = attrs["type"]
         plant = attrs.get("plant")
         new_plant = attrs.get("new_plant")
-        if kind in (Request.Type.CORRECTION, Request.Type.REPLACEMENT) and plant is None:
+        if kind in (
+            Request.Type.CORRECTION,
+            Request.Type.REPLACEMENT,
+            Request.Type.WATERING_CANCEL,
+        ) and plant is None:
             raise serializers.ValidationError({"plant": "Укажите растение."})
         if kind == Request.Type.NEW_SPECIES and not attrs.get("proposed_species"):
             raise serializers.ValidationError({"proposed_species": "Укажите предложенный вид."})
@@ -90,6 +94,8 @@ class RequestApprovalSerializer(serializers.Serializer):
         item = self.context["plant_request"]
         if item.type == Request.Type.REPLACEMENT and "species_id" in attrs:
             raise serializers.ValidationError({"species_id": "Не применяется к замене растения."})
+        if item.type == Request.Type.WATERING_CANCEL and "species_id" in attrs:
+            raise serializers.ValidationError({"species_id": "Не применяется к отмене полива."})
         if "new_plant" in attrs:
             if item.type != Request.Type.REPLACEMENT:
                 raise serializers.ValidationError({"new_plant": "Только для заявки на замену."})
@@ -274,7 +280,7 @@ class PlantSerializer(serializers.ModelSerializer):
             "name", "place_description", "planting_date",
             "last_watering_at", "last_pruning_at", "last_fertilizing_at",
             "latitude", "longitude", "soil_type", "soil_moisture_target_percent",
-            "use_weather_forecast", "publication_status", "photos",
+            "is_outdoor", "use_weather_forecast", "publication_status", "photos",
             "created_at", "updated_at", "archived_at",
         ]
         read_only_fields = [

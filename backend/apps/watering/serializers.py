@@ -16,7 +16,7 @@ class WateringScheduleSerializer(serializers.ModelSerializer):
         model = WateringSchedule
         fields = [
             "id", "plant", "owner", "norm_source", "interval_days", "preferred_watering_time",
-            "notes", "last_watered_at", "next_watering_date", "status",
+            "notes", "water_amount_ml", "last_watered_at", "next_watering_date", "status",
             "weather_adjustment_enabled", "created_at", "updated_at",
         ]
         read_only_fields = [
@@ -41,6 +41,7 @@ class WateringScheduleSerializer(serializers.ModelSerializer):
 class ScheduleCreateSerializer(serializers.Serializer):
     plant = serializers.IntegerField(min_value=1)
     interval_days = serializers.IntegerField(min_value=1)
+    water_amount_ml = serializers.IntegerField(min_value=0, required=False, allow_null=True)
     preferred_watering_time = serializers.TimeField(required=False, allow_null=True)
     notes = serializers.CharField(required=False, allow_blank=True)
 

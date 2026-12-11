@@ -50,6 +50,7 @@ def mark_watered(plant: Plant, user) -> WateringLog:
             norm_source=species,
             interval_days=species.watering_interval_days,
             preferred_watering_time=species.watering_time,
+            water_amount_ml=species.watering_norm_ml,
         )
 
     today = timezone.localdate(now)

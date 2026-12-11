@@ -348,6 +348,62 @@ class PlantRequestsApiTests(APITestCase):
         self._create(expected=404, plant=999999)
         self._create(type="correction", plant=self.plant.pk, proposed_species="")
 
+    def test_watering_cancel_creation_requires_plant_and_returns_type(self):
+        """Заявка отмены полива создаётся только с растением, без вида."""
+        self._auth(self.student)
+        for fields in ({}, {"plant": None}):
+            with self.subTest(fields=fields):
+                response = self._create(
+                    expected=400, type="watering_cancel", proposed_species="", **fields,
+                )
+                self.assertIn("plant", response.data)
+
+        response = self._create(
+            type="watering_cancel", plant=self.plant.pk, proposed_species="",
+        )
+        self.assertEqual(response.data["type"], "watering_cancel")
+        self.assertEqual(response.data["plant"], self.plant.pk)
+        item = Request.objects.get(pk=response.data["id"])
+        self.assertEqual((item.type, item.plant_id), (Request.Type.WATERING_CANCEL, self.plant.pk))
+        self.assertEqual(item.proposed_species, "")
+
+    def test_type_filter_selects_watering_cancel_and_combines_with_status(self):
+        """Фильтр списка по типу нужен модулю watering для опроса заявок."""
+        cancel = self._request(type="watering_cancel", proposed_species="")
+        self._request(type="correction")
+        self._auth(self.student)
+
+        response = self.client.get(self._url(), {"type": "watering_cancel"})
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual([row["id"] for row in response.data["results"]], [cancel.pk])
+        self.assertEqual(response.data["results"][0]["type"], "watering_cancel")
+
+        response = self.client.get(
+            self._url(), {"type": "watering_cancel", "status": "pending"},
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual([row["id"] for row in response.data["results"]], [cancel.pk])
+        response = self.client.get(self._url(), {"type": "unknown"})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("type", response.data)
+
+    def test_watering_cancel_decision_only_changes_request_status(self):
+        """Approve/reject фиксируют решение и не изменяют растение или вид."""
+        self._auth(self.curator)
+        for action in ("approve", "reject"):
+            with self.subTest(action=action):
+                plant = make_plant(self.school, self.healthy, species=self.species)
+                item = self._request(
+                    type="watering_cancel", plant=plant, proposed_species="",
+                )
+                self._decide(item, expected=400, species_id=self.species.pk)
+                before = self._state((Plant, Species))
+                self._decide(item, action)
+                self.assertEqual(self._state((Plant, Species)), before)
+                plant.refresh_from_db()
+                self.assertFalse(plant.is_archived)
+                self.assertEqual(plant.species_id, self.species.pk)
+
     @override_settings(
         STORAGES={"default": {"BACKEND": "django.core.files.storage.InMemoryStorage"}},
     )

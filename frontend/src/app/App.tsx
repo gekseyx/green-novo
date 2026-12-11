@@ -1,5 +1,6 @@
 import {
   IonApp,
+  IonBadge,
   IonIcon,
   IonLabel,
   IonRouterOutlet,
@@ -31,7 +32,8 @@ import { PublicPlantPage } from "../features/plants/pages/PublicPlantPage";
 import { PlantRequestFormPage } from "../features/plants/pages/PlantRequestFormPage";
 import { PlantRequestsPage } from "../features/plants/pages/PlantRequestsPage";
 import { ProfilePage } from "../features/profile/pages/ProfilePage";
-import { WateringPage } from "../features/watering/pages/WateringPage";
+import { LiveWateringPage } from "../features/watering/pages/LiveWateringPage";
+import { useSchedules } from "../features/watering/useSchedules";
 import { useAuthStore } from "../shared/stores/auth";
 import { ProtectedRoute } from "./ProtectedRoute";
 
@@ -42,6 +44,8 @@ setupIonicReact({ mode: "md" });
 export function App() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
   const user = useAuthStore((state) => state.user);
+  const schedules = useSchedules();
+  const wateringToday = schedules.data?.filter((item) => item.status === "watering_today").length ?? 0;
   useEffect(() => {
     void bootstrap();
   }, [bootstrap]);
@@ -69,13 +73,15 @@ export function App() {
                     <Route path="/plants/requests/new" element={<PlantRequestFormPage />} />
                     <Route path="/plants/:id/edit" element={<PlantFormPage />} />
                     <Route path="/plants/:id" element={<PlantDetailPage />} />
-                    <Route path="/watering" element={<WateringPage />} />
                     
-                    {/* АВТОМАТИЧЕСКИЙ РОУТИНГ ДЛЯ ДНЕВНИКА */}
+                    {/* Маршрут полива (от команды 2) */}
+                    <Route path="/watering" element={<LiveWateringPage />} />
+                    
+                    {/* АВТОМАТИЧЕСКИЙ РОУТИНГ ДЛЯ ДНЕВНИКА (от команды 4) */}
                     <Route path="/diary" element={isStaff ? <TeacherJournalPage /> : <DiaryPage />} />
                     <Route path="/diary/new" element={isStaff ? <TeacherJournalPage /> : <DiaryFormPage />} />
                     <Route path="/diary/teacher" element={isStaff ? <TeacherJournalPage /> : <DiaryPage />} />
-                    
+
                     <Route path="/teachers" element={<TeachersPage />} />
                     <Route path="/teachers/:id" element={<TeacherDetailPage />} />
                     <Route path="/schools" element={<SchoolsPage />} />
@@ -92,6 +98,7 @@ export function App() {
                     <IonTabButton tab="watering" href="/watering">
                       <IonIcon aria-hidden="true" icon={waterOutline} />
                       <IonLabel>Полив</IonLabel>
+                      {wateringToday > 0 && <IonBadge color="danger">{wateringToday}</IonBadge>}
                     </IonTabButton>
                     <IonTabButton tab="diary" href="/diary">
                       <IonIcon aria-hidden="true" icon={bookOutline} />
