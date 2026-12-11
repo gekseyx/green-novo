@@ -139,4 +139,27 @@ USE_TZ = True
 STATIC_URL = "static/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+# Логирование: всё в stdout/stderr (journald на проде, см. docs/07-deploy.md).
+# Без этого блока при DEBUG=False дефолтная конфигурация Django режет логи
+# django.request фильтром require_debug_true — трейсбеки 500 не пишутся никуда.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "console": {
+            "format": "[{asctime}] {levelname} {name}: {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "console",
+        },
+    },
+    # Корневой логгер принимает все записи (в т.ч. django.request, django.security),
+    # поэтому трейсбеки 500 видны и в продакшене, и при разработке.
+    "root": {"handlers": ["console"], "level": "INFO"},
+}
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
