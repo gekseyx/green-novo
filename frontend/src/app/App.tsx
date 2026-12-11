@@ -73,18 +73,15 @@ export function App() {
                     <Route path="/plants/requests/new" element={<PlantRequestFormPage />} />
                     <Route path="/plants/:id/edit" element={<PlantFormPage />} />
                     <Route path="/plants/:id" element={<PlantDetailPage />} />
-<<<<<<< HEAD
-                    <Route path="/watering" element={<WateringPage />} />
                     
-                    {/* АВТОМАТИЧЕСКИЙ РОУТИНГ ДЛЯ ДНЕВНИКА */}
+                    {/* Маршрут полива (от команды 2) */}
+                    <Route path="/watering" element={<LiveWateringPage />} />
+                    
+                    {/* АВТОМАТИЧЕСКИЙ РОУТИНГ ДЛЯ ДНЕВНИКА (от команды 4) */}
                     <Route path="/diary" element={isStaff ? <TeacherJournalPage /> : <DiaryPage />} />
                     <Route path="/diary/new" element={isStaff ? <TeacherJournalPage /> : <DiaryFormPage />} />
                     <Route path="/diary/teacher" element={isStaff ? <TeacherJournalPage /> : <DiaryPage />} />
-                    
-=======
-                    <Route path="/watering" element={<LiveWateringPage />} />
-                    <Route path="/diary" element={<DiaryPage />} />
->>>>>>> main
+
                     <Route path="/teachers" element={<TeachersPage />} />
                     <Route path="/teachers/:id" element={<TeacherDetailPage />} />
                     <Route path="/schools" element={<SchoolsPage />} />
