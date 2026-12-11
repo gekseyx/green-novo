@@ -8,7 +8,7 @@
 | База данных | **SQLite** | Нулевая эксплуатационная сложность для студенческого проекта: файл, бэкап копированием, без отдельного сервера БД. |
 | Развёртывание | **Без Docker** | Каждый сервис запускается локально (venv / npm / uvicorn) — меньше движущихся частей, проще у студентов. |
 | Репозитории | **Монорепозиторий** | Общие доки и контракты, атомарные интеграционные PR. Владение — через `CODEOWNERS` и защиту веток. |
-| Фронтенд | **Один SPA** | TypeScript + React + Vite, Ionic Framework 9 + react-router 6 (мобильный UI), TailwindCSS (утилиты без preflight — базовые стили даёт Ionic). Серверное состояние — TanStack Query, клиентское — Zustand, локальное хранилище — Dexie (IndexedDB), карты — OpenStreetMap + Leaflet. |
+| Фронтенд | **Один SPA** | TypeScript + React + Vite, Ionic Framework 9 + react-router 6 (мобильный UI), TailwindCSS (утилиты без preflight — базовые стили даёт Ionic). Серверное состояние — TanStack Query, клиентское — Zustand, локальное хранилище — Dexie (IndexedDB), карты — OpenStreetMap + MapLibre GL JS. |
 | Авторизация | **SimpleJWT** | `apps/accounts` выдаёт JWT; все модули проверяют его стандартными средствами DRF. |
 | Бот Max | **Отдельный сервис** | Живёт в том же монорепо, авторизуется сервисным токеном. |
 
@@ -20,7 +20,7 @@
                          │  features: auth/plants/watering/     │
                          │  diary/profile    state: TanStack    │
                          │  Query + Zustand  local: Dexie       │
-                         │  maps: Leaflet                       │
+                         │  maps: MapLibre GL                    │
                          └──────────────┬───────────────────────┘
                                         │  JSON + JWT (Authorization: Bearer)
                                         ▼
