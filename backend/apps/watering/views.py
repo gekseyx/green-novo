@@ -12,10 +12,26 @@ from rest_framework.response import Response
 
 from apps.plants.models import Plant
 
-from .models import WateringLog, WateringSchedule
+from .models import WateringLog, WateringSchedule, WeatherForecastDay
 from .permissions import manageable_plants, visible_plants, waterable_plants
 from .serializers import ScheduleCreateSerializer, WateringLogSerializer, WateringScheduleSerializer
 from .services import mark_watered
+from .weather_store import DEFAULT_LOCATION, DEFAULT_TIMEZONE, MAX_AGE
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def stored_weather(request):
+    """Прогноз для экрана полива; внешние запросы здесь не выполняются."""
+    days = WeatherForecastDay.objects.filter(
+        latitude=DEFAULT_LOCATION[0], longitude=DEFAULT_LOCATION[1],
+        timezone_name=DEFAULT_TIMEZONE, fetched_at__gte=timezone.now() - MAX_AGE,
+    ).order_by("date")
+    return Response([{
+        "date": day.date, "code": day.code, "minTemperature": day.temperature_min,
+        "maxTemperature": day.temperature_max, "precipitation": day.precipitation_mm,
+        "fetchedAt": day.fetched_at,
+    } for day in days])
 
 
 def _new_schedule(
