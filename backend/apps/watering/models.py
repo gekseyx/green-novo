@@ -6,6 +6,27 @@ from django.db.models import Q
 from core.models import BaseModel
 
 
+class WeatherForecastDay(models.Model):
+    """Последний полученный прогноз для координат и календарного дня."""
+
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    timezone_name = models.CharField(max_length=64)
+    date = models.DateField()
+    code = models.IntegerField()
+    temperature_min = models.FloatField()
+    temperature_max = models.FloatField()
+    temperature_mean = models.FloatField()
+    precipitation_mm = models.FloatField()
+    fetched_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(
+            fields=["latitude", "longitude", "timezone_name", "date"],
+            name="watering_unique_forecast_day",
+        )]
+
+
 class WateringSchedule(BaseModel):
     """Регулярный полив растения; у растения может быть одно активное расписание."""
 

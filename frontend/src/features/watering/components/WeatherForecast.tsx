@@ -32,9 +32,9 @@ export function WeatherForecast() {
 
   return <section className="watering-weather" aria-label="Прогноз погоды">
     <div className="watering-weather-heading"><strong>Погода · Новороссийск</strong><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></div>
-    {isPending ? <small role="status">Загружаем прогноз...</small> : isError || days.length !== 3 ?
+    {isPending ? <small role="status">Загружаем прогноз...</small> : isError || days.length === 0 ?
       <div className="watering-weather-error"><small>Прогноз пока недоступен</small><button type="button" onClick={() => void refetch()}>Повторить</button></div> :
-      <div className="watering-weather-days">{days.map((day) => {
+      <><small>Обновлено: {new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Moscow" }).format(new Date(days[0].fetchedAt))}</small><div className="watering-weather-days">{days.map((day) => {
         const { icon, label } = weatherIcon(day.code);
         return <div className="watering-weather-day" key={day.date}>
           <span>{formatDay(day.date)}</span>
@@ -42,6 +42,6 @@ export function WeatherForecast() {
           <strong aria-label={`Температура от ${Math.round(day.minTemperature)} до ${Math.round(day.maxTemperature)} градусов`}>{Math.round(day.maxTemperature)}° / {Math.round(day.minTemperature)}°</strong>
           <small>Осадки: {day.precipitation.toLocaleString("ru-RU")} мм</small>
         </div>;
-      })}</div>}
+      })}</div></>}
   </section>;
 }

@@ -9,9 +9,10 @@ from django.utils import timezone
 from apps.accounts.models import School
 from apps.plants.models import Plant, Status
 
-from .models import WateringSchedule, WateringScheduleAdjustment
+from .models import WateringSchedule, WateringScheduleAdjustment, WeatherForecastDay
 from .weather import WeatherDay, WeatherError
 from .weather_adjustments import apply_heat
+from .weather_store import cached_forecast, save_forecast
 
 
 class HeatAdjustmentTests(TestCase):
@@ -95,3 +96,32 @@ class HeatAdjustmentTests(TestCase):
         self.schedule.refresh_from_db()
         self.assertEqual(self.schedule.next_watering_date, self.today + timedelta(days=3))
         self.assertFalse(WateringScheduleAdjustment.objects.exists())
+
+    @patch("apps.watering.management.commands.sync_weather.forecast")
+    def test_offline_uses_saved_forecast(self, get_forecast):
+        target = self.schedule.next_watering_date
+        save_forecast(44.72, 37.77, "Europe/Moscow", [WeatherDay(target, 0, 20, 30, 25, 0)])
+        get_forecast.side_effect = WeatherError("Нет сети")
+        with self.assertLogs("apps.watering.management.commands.sync_weather", level="ERROR"):
+            call_command("sync_weather")
+        self.assertEqual(WateringScheduleAdjustment.objects.count(), 1)
+
+    def test_expired_or_other_location_forecasts_are_not_used(self):
+        day = WeatherDay(self.schedule.next_watering_date, 0, 20, 30, 25, 0)
+        save_forecast(44.72, 37.77, "Europe/Moscow", [day])
+        self.assertEqual(cached_forecast(44.72, 37.77, "Europe/Moscow"), [day])
+        self.assertFalse(cached_forecast(44.73, 37.77, "Europe/Moscow"))
+        WeatherForecastDay.objects.update(fetched_at=timezone.now() - timedelta(days=2, seconds=1))
+        self.assertFalse(cached_forecast(44.72, 37.77, "Europe/Moscow"))
+
+    @patch("apps.watering.management.commands.sync_weather.forecast")
+    def test_one_request_per_location(self, get_forecast):
+        other = Plant.objects.create(
+            name="Другое растение", school=self.plant.school, status=self.plant.status,
+            place_description="Кабинет", planting_date=timezone.now(), latitude=44.72, longitude=37.77,
+        )
+        WateringSchedule.objects.create(plant=other, next_watering_date=self.schedule.next_watering_date)
+        get_forecast.return_value = []
+        call_command("sync_weather")
+        # Координаты растения и Новороссийска для экрана различаются.
+        self.assertEqual(get_forecast.call_count, 2)
