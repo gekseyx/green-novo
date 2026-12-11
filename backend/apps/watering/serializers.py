@@ -53,6 +53,6 @@ class WateringLogSerializer(serializers.ModelSerializer):
         model = WateringLog
         fields = [
             "id", "plant", "schedule", "watered_by", "watered_at", "scheduled_next_date",
-            "status", "created_at",
+            "planned_water_amount_ml", "interval_days_at_watering", "status", "created_at",
         ]
         read_only_fields = fields

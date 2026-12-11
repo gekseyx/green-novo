@@ -75,7 +75,7 @@ class WateringSchedule(BaseModel):
 
 
 class WateringLog(BaseModel):
-    """Факт полива; дата плана сохраняется такой, какой была до полива."""
+    """Исторический факт полива и снимок действовавших параметров расписания."""
 
     class Status(models.TextChoices):
         NORMAL = "normal", "По графику"
@@ -90,6 +90,12 @@ class WateringLog(BaseModel):
     )
     watered_at = models.DateTimeField(verbose_name="Дата полива")
     scheduled_next_date = models.DateField(null=True, blank=True, verbose_name="Плановая дата")
+    planned_water_amount_ml = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="Плановая норма воды, мл"
+    )
+    interval_days_at_watering = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="Интервал на момент полива, дней"
+    )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.NORMAL)
 
     class Meta:
