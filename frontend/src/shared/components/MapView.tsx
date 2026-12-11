@@ -83,6 +83,9 @@ export function MapView({ center, zoom = 13, className, onReady, onTileError }: 
       if ((event as { sourceId?: string }).sourceId === "osm") onTileErrorRef.current?.();
     });
     map.on("load", () => {
+      const { lat, lng } = map.getCenter();
+      console.log(`широта: ${lat}`);
+      console.log(`долгота: ${lng}`);
       onReadyRef.current?.(map);
       if (center || !("geolocation" in navigator)) return;
       navigator.geolocation.getCurrentPosition(
