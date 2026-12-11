@@ -118,9 +118,12 @@ class HeatAdjustmentTests(TestCase):
     def test_one_request_per_location(self, get_forecast):
         other = Plant.objects.create(
             name="Другое растение", school=self.plant.school, status=self.plant.status,
-            place_description="Кабинет", planting_date=timezone.now(), latitude=44.72, longitude=37.77,
+            place_description="Кабинет", planting_date=timezone.now(),
+            latitude=44.72, longitude=37.77,
         )
-        WateringSchedule.objects.create(plant=other, next_watering_date=self.schedule.next_watering_date)
+        WateringSchedule.objects.create(
+            plant=other, next_watering_date=self.schedule.next_watering_date
+        )
         get_forecast.return_value = []
         call_command("sync_weather")
         # Координаты растения и Новороссийска для экрана различаются.

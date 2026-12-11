@@ -33,7 +33,11 @@ class Command(BaseCommand):
                 save_forecast(latitude, longitude, options["timezone"], days)
             except WeatherError:
                 failures += 1
-                logger.exception("Не удалось обновить прогноз для координат %s, %s", latitude, longitude)
+                logger.exception(
+                    "Не удалось обновить прогноз для координат %s, %s",
+                    latitude,
+                    longitude,
+                )
                 days = cached_forecast(latitude, longitude, options["timezone"])
             forecasts[(latitude, longitude)] = days
         for schedule in schedules:

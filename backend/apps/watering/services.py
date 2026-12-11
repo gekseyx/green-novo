@@ -65,6 +65,8 @@ def mark_watered(plant: Plant, user) -> WateringLog:
         watered_by=user,
         watered_at=now,
         scheduled_next_date=scheduled_date if not first_watering else None,
+        planned_water_amount_ml=schedule.water_amount_ml,
+        interval_days_at_watering=schedule.interval_days,
         status=log_status,
     )
 

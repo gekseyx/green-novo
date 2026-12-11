@@ -1,8 +1,8 @@
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
-from django.utils import timezone
 
 from .weather import WeatherDay
 from .weather_store import DEFAULT_LOCATION, DEFAULT_TIMEZONE, save_forecast

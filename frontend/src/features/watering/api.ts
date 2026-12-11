@@ -28,6 +28,8 @@ export interface WateringLogResponse {
   watered_by: number;
   watered_at: string;
   scheduled_next_date: string | null;
+  planned_water_amount_ml: number | null;
+  interval_days_at_watering: number | null;
   status: "normal" | "overdue";
   created_at: string;
 }

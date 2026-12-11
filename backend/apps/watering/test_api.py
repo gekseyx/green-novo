@@ -195,6 +195,8 @@ class WateringApiTests(APITestCase):
         plant.refresh_from_db()
         self.assertEqual(schedule.interval_days, self.species.watering_interval_days)
         self.assertEqual(log.watered_by_id, self.student.pk)
+        self.assertEqual(response.data["interval_days_at_watering"], schedule.interval_days)
+        self.assertEqual(response.data["planned_water_amount_ml"], schedule.water_amount_ml)
         self.assertEqual(schedule.last_watered_at, log.watered_at)
         self.assertEqual(plant.last_watering_at, log.watered_at)
         self.assertEqual(
