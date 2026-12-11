@@ -22,6 +22,8 @@ import { TeacherDetailPage } from "../features/auth/pages/TeacherDetailPage";
 import { TeacherRegisterPage } from "../features/auth/pages/TeacherRegisterPage";
 import { TeachersPage } from "../features/auth/pages/TeachersPage";
 import { DiaryPage } from "../features/diary/pages/DiaryPage";
+import { DiaryFormPage } from "../features/diary/pages/DiaryFormPage";
+import { TeacherJournalPage } from "../features/diary/pages/TeacherJournalPage";
 import { PlantDetailPage } from "../features/plants/pages/PlantDetailPage";
 import { PlantFormPage } from "../features/plants/pages/PlantFormPage";
 import { PlantsPage } from "../features/plants/pages/PlantsPage";
@@ -39,11 +41,6 @@ import { ProtectedRoute } from "./ProtectedRoute";
 // без конфига Ionic сам выбирает режим по платформе (на iPhone — iOS-стиль).
 setupIonicReact({ mode: "md" });
 
-/**
- * Каркасы маршрутов + нижние табы (mobile-shell). Разделы «Преподаватели» и
- * «Школы» видны только администраторам и учителям (табы по роли).
- * Изменения — PR к владельцу платформы.
- */
 export function App() {
   const bootstrap = useAuthStore((state) => state.bootstrap);
   const user = useAuthStore((state) => state.user);
@@ -76,8 +73,15 @@ export function App() {
                     <Route path="/plants/requests/new" element={<PlantRequestFormPage />} />
                     <Route path="/plants/:id/edit" element={<PlantFormPage />} />
                     <Route path="/plants/:id" element={<PlantDetailPage />} />
+                    
+                    {/* Маршрут полива (от команды 2) */}
                     <Route path="/watering" element={<LiveWateringPage />} />
-                    <Route path="/diary" element={<DiaryPage />} />
+                    
+                    {/* АВТОМАТИЧЕСКИЙ РОУТИНГ ДЛЯ ДНЕВНИКА (от команды 4) */}
+                    <Route path="/diary" element={isStaff ? <TeacherJournalPage /> : <DiaryPage />} />
+                    <Route path="/diary/new" element={isStaff ? <TeacherJournalPage /> : <DiaryFormPage />} />
+                    <Route path="/diary/teacher" element={isStaff ? <TeacherJournalPage /> : <DiaryPage />} />
+
                     <Route path="/teachers" element={<TeachersPage />} />
                     <Route path="/teachers/:id" element={<TeacherDetailPage />} />
                     <Route path="/schools" element={<SchoolsPage />} />
