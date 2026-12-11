@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { MapLibreMap, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
+import { MapLibreMap, NavigationControl, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 
 // Vite не разрешает динамический new URL воркера внутри node_modules, поэтому
@@ -71,8 +71,10 @@ export function MapView({ center, zoom = 13, className, onReady, onTileError }: 
       style: makeOsmStyle(),
       center: [start[1], start[0]],
       zoom,
-      scrollZoom: false,
+      scrollZoom: true,
     });
+    // Кнопки "+"/"-"; pinch-жесты пальцами и зум скроллом включены в MapLibre.
+    map.addControl(new NavigationControl({ showZoom: true, showCompass: false }), "top-right");
     let disposed = false;
     let userMoved = false;
     map.on("dragstart", () => { userMoved = true; });
