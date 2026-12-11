@@ -1,6 +1,11 @@
 import { useEffect, useRef } from "react";
-import { MapLibreMap, type StyleSpecification } from "maplibre-gl";
+import { MapLibreMap, setWorkerUrl, type StyleSpecification } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+
+// Vite не разрешает динамический new URL воркера внутри node_modules, поэтому
+// путь задаём явно: копия воркера попадает в public/ через postinstall-скрипт
+// (scripts/copy-maplibre-worker.mjs) и раздаётся как статика.
+setWorkerUrl(`${import.meta.env.BASE_URL}maplibre-gl-worker.mjs`);
 
 /**
  * Базовая карта OpenStreetMap (MapLibre GL JS, растровые тайлы). Каркас:
