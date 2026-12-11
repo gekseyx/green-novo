@@ -12,14 +12,31 @@ from rest_framework.response import Response
 
 from apps.plants.models import Plant
 
-from .models import WateringLog, WateringSchedule
+from .models import WateringLog, WateringSchedule, WeatherForecastDay
 from .permissions import manageable_plants, visible_plants, waterable_plants
 from .serializers import ScheduleCreateSerializer, WateringLogSerializer, WateringScheduleSerializer
 from .services import mark_watered
+from .weather_store import DEFAULT_LOCATION, DEFAULT_TIMEZONE, MAX_AGE
+
+
+@api_view(["GET"])
+@permission_classes([IsAuthenticated])
+def stored_weather(request):
+    """Прогноз для экрана полива; внешние запросы здесь не выполняются."""
+    days = WeatherForecastDay.objects.filter(
+        latitude=DEFAULT_LOCATION[0], longitude=DEFAULT_LOCATION[1],
+        timezone_name=DEFAULT_TIMEZONE, fetched_at__gte=timezone.now() - MAX_AGE,
+    ).order_by("date")
+    return Response([{
+        "date": day.date, "code": day.code, "minTemperature": day.temperature_min,
+        "maxTemperature": day.temperature_max, "precipitation": day.precipitation_mm,
+        "fetchedAt": day.fetched_at,
+    } for day in days])
 
 
 def _new_schedule(
-    plant, user, interval_days, preferred_watering_time=None, notes="", norm_source=None
+    plant, user, interval_days, preferred_watering_time=None, notes="", norm_source=None,
+    water_amount_ml=None,
 ):
     """Создание под блокировкой растения; защита от дублей продублирована в БД."""
     with transaction.atomic():
@@ -35,6 +52,7 @@ def _new_schedule(
         base_date = timezone.localdate(last_at) if last_at else timezone.localdate()
         return WateringSchedule.objects.create(
             plant=plant, owner=user, norm_source=norm_source, interval_days=interval_days,
+            water_amount_ml=water_amount_ml,
             preferred_watering_time=preferred_watering_time, notes=notes, last_watered_at=last_at,
             next_watering_date=base_date + timedelta(days=interval_days),
         )
@@ -83,13 +101,14 @@ class WateringScheduleViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
             if schedule.archived_at is not None:
                 raise ValidationError({"detail": "Расписание находится в архиве."})
             interval = serializer.validated_data.get("interval_days", schedule.interval_days)
-            base_date = (
-                timezone.localdate(schedule.last_watered_at)
-                if schedule.last_watered_at else timezone.localdate()
-            )
             serializer.instance = schedule
-            updates = {"next_watering_date": base_date + timedelta(days=interval)}
+            updates = {}
             if "interval_days" in serializer.validated_data and interval != schedule.interval_days:
+                base_date = (
+                    timezone.localdate(schedule.last_watered_at)
+                    if schedule.last_watered_at else timezone.localdate()
+                )
+                updates["next_watering_date"] = base_date + timedelta(days=interval)
                 updates["norm_source"] = None
             serializer.save(**updates)
         return Response(serializer.data)
@@ -143,6 +162,7 @@ def assign_schedule(request, plant_id):
         schedule = _new_schedule(
             plant, request.user, species.watering_interval_days,
             preferred_watering_time=species.watering_time, norm_source=species,
+            water_amount_ml=species.watering_norm_ml,
         )
     except IntegrityError:
         raise ValidationError({"detail": "Для растения уже есть активное расписание."})

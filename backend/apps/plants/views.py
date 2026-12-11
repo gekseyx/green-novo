@@ -371,6 +371,16 @@ class PhotoViewSet(viewsets.GenericViewSet):
                 "0 или отсутствие параметра — заявки всех авторов в доступных школах."
             ),
         ),
+        OpenApiParameter(
+            name="type", type=str, location=OpenApiParameter.QUERY,
+            required=False, enum=Request.Type.values,
+            description="Только список: фильтр по типу заявки.",
+        ),
+        OpenApiParameter(
+            name="status", type=str, location=OpenApiParameter.QUERY,
+            required=False, enum=Request.Status.values,
+            description="Только список: фильтр по статусу заявки.",
+        ),
     ]),
 )
 class RequestViewSet(
@@ -397,6 +407,11 @@ class RequestViewSet(
                 raise ValidationError({"mine": "Допустимые значения: 0 или 1."})
             if mine == "1":
                 queryset = queryset.filter(author=user)
+        requested_type = self.request.query_params.get("type")
+        if self.action == "list" and requested_type is not None:
+            if requested_type not in Request.Type.values:
+                raise ValidationError({"type": "Неизвестный тип заявки."})
+            queryset = queryset.filter(type=requested_type)
         requested_status = self.request.query_params.get("status")
         if self.action == "list" and requested_status is not None:
             if requested_status not in Request.Status.values:
@@ -528,6 +543,11 @@ class RequestViewSet(
             plant.status = replacement_status
             plant.save(update_fields=["status", "updated_at"])
             plant.archive()
+        elif item.type == Request.Type.WATERING_CANCEL:
+            # Решение по отмене полива только фиксирует статус заявки. Сама
+            # отмена записи полива — зона ответственности модуля watering.
+            if plant is None:
+                raise ValidationError({"plant": "Для отмены полива необходимо растение."})
         else:
             if item.type == Request.Type.CORRECTION and plant is None:
                 raise ValidationError({"plant": "Для исправления необходимо растение."})

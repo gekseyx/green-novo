@@ -10,6 +10,7 @@ export interface WateringScheduleResponse {
   owner: number | null;
   norm_source: number | null;
   interval_days: number;
+  water_amount_ml: number | null;
   preferred_watering_time: string | null;
   notes: string;
   last_watered_at: string | null;
@@ -27,6 +28,8 @@ export interface WateringLogResponse {
   watered_by: number;
   watered_at: string;
   scheduled_next_date: string | null;
+  planned_water_amount_ml: number | null;
+  interval_days_at_watering: number | null;
   status: "normal" | "overdue";
   created_at: string;
 }
@@ -34,6 +37,7 @@ export interface WateringLogResponse {
 export interface CreateScheduleInput {
   plant: number;
   interval_days: number;
+  water_amount_ml?: number | null;
   preferred_watering_time?: string | null;
   notes?: string;
 }
@@ -59,6 +63,28 @@ export async function fetchWateringLogs(plantId: number, options: PageOptions = 
     params: { plant: plantId, page: options.page, page_size: options.pageSize }, signal: options.signal,
   });
   return data;
+}
+
+export async function fetchAllSchedules(signal?: AbortSignal): Promise<WateringScheduleResponse[]> {
+  const items: WateringScheduleResponse[] = [];
+  let page = 1;
+  for (;;) {
+    const result = await fetchSchedules({ page, signal });
+    items.push(...result.results);
+    if (!result.next) return items;
+    page += 1;
+  }
+}
+
+export async function fetchAllWateringLogs(plantId: number, signal?: AbortSignal): Promise<WateringLogResponse[]> {
+  const items: WateringLogResponse[] = [];
+  let page = 1;
+  for (;;) {
+    const result = await fetchWateringLogs(plantId, { page, signal });
+    items.push(...result.results);
+    if (!result.next) return items;
+    page += 1;
+  }
 }
 
 // Сервер проверяет права, готовую норму и запрет повторного полива.
