@@ -25,7 +25,7 @@ function parseStartPosition(raw: string | undefined): [number, number] | null {
  * добавляют через onReady(map) стандартными средствами maplibre-gl.
  */
 interface MapViewProps {
-  /** Фиксированный центр; без него — текущее местоположение или фолбэк из .env. */
+  /** Фиксированный центр; без него — фолбэк из .env, затем местоположение пользователя. */
   center?: [number, number];
   zoom?: number;
   className?: string;
@@ -62,8 +62,8 @@ export function MapView({ center, zoom = 13, className, onReady, onTileError }: 
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    // Явный center страницы приоритетен; иначе старт с фолбэка из .env, а
-    // полученное местоположение пользователя подхватываем flyTo-перелётом.
+    // Карта всегда открывается на стартовой позиции из .env; местоположение
+    // запрашиваем после открытия и подхватываем flyTo-перелётом.
     const start = center ?? parseStartPosition(import.meta.env.MAP_START_POSITION) ?? DEFAULT_START_POSITION;
     const map = new MapLibreMap({
       container,
@@ -75,7 +75,16 @@ export function MapView({ center, zoom = 13, className, onReady, onTileError }: 
     let disposed = false;
     let userMoved = false;
     map.on("dragstart", () => { userMoved = true; });
-    if (!center && "geolocation" in navigator) {
+    // Ionic can reveal a cached page after MapLibre's initial size calculation.
+    const observer = new ResizeObserver(() => map.resize());
+    observer.observe(container);
+    // Ошибки тайлов всплывают от источника на карту вместе с sourceId.
+    map.on("error", (event) => {
+      if ((event as { sourceId?: string }).sourceId === "osm") onTileErrorRef.current?.();
+    });
+    map.on("load", () => {
+      onReadyRef.current?.(map);
+      if (center || !("geolocation" in navigator)) return;
       navigator.geolocation.getCurrentPosition(
         (position) => {
           // Геолокация требует HTTPS; отказ/таймаут оставляют фолбэк.
@@ -85,15 +94,7 @@ export function MapView({ center, zoom = 13, className, onReady, onTileError }: 
         () => { /* местоположение недоступно — остаёмся на стартовой позиции */ },
         { timeout: 10_000, maximumAge: 300_000 },
       );
-    }
-    // Ionic can reveal a cached page after MapLibre's initial size calculation.
-    const observer = new ResizeObserver(() => map.resize());
-    observer.observe(container);
-    // Ошибки тайлов всплывают от источника на карту вместе с sourceId.
-    map.on("error", (event) => {
-      if ((event as { sourceId?: string }).sourceId === "osm") onTileErrorRef.current?.();
     });
-    map.on("load", () => onReadyRef.current?.(map));
     return () => {
       disposed = true;
       observer.disconnect();
