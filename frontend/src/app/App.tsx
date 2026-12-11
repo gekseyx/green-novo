@@ -35,8 +35,6 @@ import { WateringPage } from "../features/watering/pages/WateringPage";
 import { useAuthStore } from "../shared/stores/auth";
 import { ProtectedRoute } from "./ProtectedRoute";
 
-// build: K7D4B7
-
 // Material (md) — стиль компонентов по умолчанию (docs/06-brandbook.md п. 7):
 // без конфига Ionic сам выбирает режим по платформе (на iPhone — iOS-стиль).
 setupIonicReact({ mode: "md" });

@@ -1,5 +1,3 @@
-// build: K7D4B7
-
 const CACHE_NAME = 'green-novo-cache-v1';
 const urlsToCache = [
   '/',

@@ -141,5 +141,5 @@ STATIC_URL = "static/"
 # --- НАСТРОЙКИ МЕДИА-ФАЙЛОВ (ЗАГРУЗКА ФОТО) ---
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
-# build: K7D4B7
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"

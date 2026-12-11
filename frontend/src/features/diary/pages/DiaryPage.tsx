@@ -1,10 +1,8 @@
-import { useState, useEffect } from 'react'; // <-- Убрали React
+import { useState, useEffect } from 'react';
 import { IonPage, useIonRouter, useIonViewWillEnter } from '@ionic/react';
 import { diaryApi } from '../api';
 
 // build: K7D4B7
-
-const API_HOST = 'http://127.0.0.1:8000';
 
 export const DiaryPage = () => {
   const router = useIonRouter();
@@ -38,7 +36,9 @@ export const DiaryPage = () => {
     try {
       const plantsData = await diaryApi.getPlants();
       setPlants(plantsData);
-    } catch (err) { console.error(err); }
+    } catch (err) { 
+      console.error(err); 
+    }
   };
 
   useIonViewWillEnter(() => {
@@ -50,7 +50,6 @@ export const DiaryPage = () => {
     loadEntries();
   }, [filterPlant, filterKind, filterProblem]);
 
-  // <-- Добавили отображение ошибки, чтобы переменная использовалась
   if (error) return <div style={{ padding: '20px', color: 'red' }}>Ошибка: {error}</div>;
 
   return (
@@ -114,7 +113,8 @@ export const DiaryPage = () => {
                 {entry.photos && entry.photos.length > 0 && (
                   <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: '10px', marginBottom: '10px' }}>
                     {entry.photos.map((photo: any) => (
-                      <img key={photo.id} src={`${API_HOST}${photo.file_key}`} alt="Фото" style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #ddd' }} />
+                      // Теперь путь относительный, Vite проксирует /media на бэкенд
+                      <img key={photo.id} src={photo.file_key} alt="Фото" style={{ width: '120px', height: '120px', objectFit: 'cover', borderRadius: '6px', border: '1px solid #ddd' }} />
                     ))}
                   </div>
                 )}

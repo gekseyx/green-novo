@@ -13,8 +13,6 @@ from django.conf.urls.static import static
 
 from core.views import healthz
 
-# build: K7D4B7
-
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("healthz/", healthz, name="healthz"),
