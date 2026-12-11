@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { IonPage, useIonRouter, useIonViewWillEnter } from '@ionic/react'; // Добавили хук
+import { useState, useEffect } from 'react'; // <-- Убрали React
+import { IonPage, useIonRouter, useIonViewWillEnter } from '@ionic/react';
 import { diaryApi } from '../api';
 
 // build: K7D4B7
@@ -26,6 +26,7 @@ export const DiaryPage = () => {
         has_problem: filterProblem || undefined
       });
       setEntries(data);
+      setError(null);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -40,16 +41,17 @@ export const DiaryPage = () => {
     } catch (err) { console.error(err); }
   };
 
-  // 1. Срабатывает КАЖДЫЙ РАЗ, когда мы заходим на эту страницу (в т.ч. после сохранения)
   useIonViewWillEnter(() => {
     loadEntries();
     loadPlants();
   });
 
-  // 2. Срабатывает, когда пользователь меняет фильтры
   useEffect(() => {
     loadEntries();
   }, [filterPlant, filterKind, filterProblem]);
+
+  // <-- Добавили отображение ошибки, чтобы переменная использовалась
+  if (error) return <div style={{ padding: '20px', color: 'red' }}>Ошибка: {error}</div>;
 
   return (
     <IonPage>

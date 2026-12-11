@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { IonPage, useIonViewWillEnter } from '@ionic/react'; // <-- Добавили хук
+import { useState, useEffect } from 'react'; // <-- Убрали React
+import { IonPage, useIonViewWillEnter } from '@ionic/react';
 import { diaryApi } from '../api';
 
 // build: K7D4B7
@@ -27,6 +27,7 @@ export const TeacherJournalPage = () => {
         has_problem: filterProblem || undefined
       });
       setEntries(data);
+      setError(null);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -43,13 +44,11 @@ export const TeacherJournalPage = () => {
     }
   };
 
-  // 1. Срабатывает при каждом входе на страницу
   useIonViewWillEnter(() => {
     loadEntries();
     loadPlants();
   });
 
-  // 2. Срабатывает при смене фильтров
   useEffect(() => {
     loadEntries();
   }, [filterPlant, filterKind, filterProblem]);
@@ -69,6 +68,9 @@ export const TeacherJournalPage = () => {
       alert('Ошибка: ' + err.message);
     }
   };
+
+  // <-- Добавили отображение ошибки, чтобы переменная использовалась
+  if (error) return <div style={{ padding: '20px', color: 'red' }}>Ошибка: {error}</div>;
 
   return (
     <IonPage>
