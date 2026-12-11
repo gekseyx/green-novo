@@ -4,8 +4,10 @@ from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-# Импортируем модели растений, чтобы создать тестовое окружение
-from apps.plants.models import Plant, School, Status
+from apps.accounts.models import School  # <-- Исправлено: School в accounts
+
+# Импортируем модели из правильных приложений
+from apps.plants.models import Plant, Status
 
 User = get_user_model()
 
@@ -22,7 +24,7 @@ class DiaryApiTests(APITestCase):
         )
         self.client.force_authenticate(self.user)
 
-        # 2. Создаем школу и статус (нужны для создания растения)
+        # 2. Создаем школу (из accounts) и статус (из plants)
         self.school = School.objects.create(name="Тестовая школа")
         self.status = Status.objects.create(name="Здоровое", color="#00ff00")
 
