@@ -16,7 +16,9 @@ class MarkWateredTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="T0001", password="test-password")
         self.school = School.objects.create(name="Школа")
-        self.species = Species.objects.create(name="Фикус", watering_interval_days=3)
+        self.species = Species.objects.create(
+            name="Фикус", watering_interval_days=3, watering_norm_ml=150
+        )
         self.status = Status.objects.create(name="Здоровое", color="#4caf50", order=1)
         self.plant = Plant.objects.create(
             name="Фикус",
@@ -38,6 +40,7 @@ class MarkWateredTests(TestCase):
         self.assertEqual(schedule.owner, self.user)
         self.assertEqual(schedule.norm_source, self.species)
         self.assertEqual(schedule.interval_days, 3)
+        self.assertEqual(schedule.water_amount_ml, 150)
         self.assertEqual(log.watered_by, self.user)
         self.assertEqual(log.status, "normal")
         self.assertIsNone(log.scheduled_next_date)

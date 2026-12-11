@@ -29,6 +29,9 @@ class WateringSchedule(BaseModel):
     preferred_watering_time = models.TimeField(null=True, blank=True, verbose_name="Время полива")
     last_watered_at = models.DateTimeField(null=True, blank=True, verbose_name="Последний полив")
     next_watering_date = models.DateField(null=True, blank=True, verbose_name="Следующий полив")
+    water_amount_ml = models.PositiveIntegerField(
+        null=True, blank=True, verbose_name="Объём воды, мл"
+    )
     notes = models.TextField(blank=True, verbose_name="Заметки")
 
     class Meta:
@@ -72,3 +75,32 @@ class WateringLog(BaseModel):
         ordering = ["-watered_at", "-id"]
         verbose_name = "Полив"
         verbose_name_plural = "Журнал поливов"
+
+
+class WateringScheduleAdjustment(BaseModel):
+    """Аудит одноразовых изменений ближайшей даты по погоде."""
+
+    class Reason(models.TextChoices):
+        HEAT_WAVE = "heat_wave", "Жара"
+        RAIN_FORECAST = "rain_forecast", "Дождь"
+        MANUAL_OVERRIDE = "manual_override", "Ручная корректировка"
+
+    schedule = models.ForeignKey(
+        WateringSchedule, on_delete=models.PROTECT, related_name="adjustments",
+        verbose_name="Расписание",
+    )
+    reason = models.CharField(max_length=32, choices=Reason.choices)
+    target_date = models.DateField(verbose_name="Дата исходного полива")
+    resulting_date = models.DateField(verbose_name="Новая дата полива")
+    adjustment_days = models.IntegerField(verbose_name="Изменение, дней")
+    applied_at = models.DateTimeField(verbose_name="Применено")
+    reverted_at = models.DateTimeField(null=True, blank=True, verbose_name="Отменено")
+
+    class Meta:
+        ordering = ["-applied_at", "-id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["schedule", "target_date", "reason"],
+                name="watering_unique_weather_adjustment",
+            )
+        ]

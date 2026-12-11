@@ -1,7 +1,10 @@
 from rest_framework import serializers
-from .models import DiaryEntry, DiaryPhoto, Recommendation, CareType, Fertilizer, Phenophase
+
+from .models import CareType, DiaryEntry, DiaryPhoto, Fertilizer, Phenophase, Recommendation
+
 
 # build: K7D4B7
+
 
 class CareTypeSerializer(serializers.ModelSerializer):
     class Meta:
@@ -38,8 +41,11 @@ class RecommendationSerializer(serializers.ModelSerializer):
 
 
 class DiaryEntrySerializer(serializers.ModelSerializer):
+    # Вложенный вывод фотографий и рекомендаций
     photos = DiaryPhotoSerializer(many=True, required=False)
     recommendations = RecommendationSerializer(many=True, read_only=True)
+
+    # Удобные для фронтенда названия связанных объектов
     plant_name = serializers.CharField(source='plant.name', read_only=True)
     fertilizer_name = serializers.CharField(source='fertilizer.name', read_only=True)
 
@@ -55,31 +61,46 @@ class DiaryEntrySerializer(serializers.ModelSerializer):
         read_only_fields = ['id', 'author_student', 'archived_at', 'created_at', 'updated_at']
 
     def create(self, validated_data):
+        # Вытаскиваем фото из запроса, чтобы сохранить их отдельно
         photos_data = validated_data.pop('photos', [])
         entry = DiaryEntry.objects.create(**validated_data)
+
+        # Создаем привязанные фотографии
         for photo_data in photos_data:
             DiaryPhoto.objects.create(entry=entry, **photo_data)
         return entry
 
     def validate(self, data):
+        # Бизнес-правила из 02-data-model.md и 04-internals.md
         entry_kind = data.get('entry_kind')
+
+        # Проверка: для ухода обязателен тип ухода
         if entry_kind == 'care' and not data.get('care_type'):
-            raise serializers.ValidationError({"care_type": "Для записи об уходе необходимо указать тип ухода."})
+            raise serializers.ValidationError(
+                {"care_type": "Для записи об уходе необходимо указать тип ухода."}
+            )
+
+        # Проверка: для смены фенофазы обязательно указание фенофазы
         if entry_kind == 'phenophase' and not data.get('phenophase'):
-            raise serializers.ValidationError({"phenophase": "Для смены фенофазы необходимо указать фенофазу."})
+            raise serializers.ValidationError(
+                {"phenophase": "Для смены фенофазы необходимо указать фенофазу."}
+            )
+
+        # Проверка: для ухода обязательно прикрепить хотя бы одно фото
         photos = data.get('photos', [])
         if entry_kind == 'care' and not photos:
             raise serializers.ValidationError(
-                {"photos": "Для записи об уходе необходимо прикрепить хотя бы одно фото."})
+                {"photos": "Для записи об уходе необходимо прикрепить хотя бы одно фото."}
+            )
+
         return data
 
 
 class DiaryEntryListSerializer(serializers.ModelSerializer):
+    """Облегченный сериализатор для ленты (чтобы не грузить лишнее)."""
     plant_name = serializers.CharField(source='plant.name', read_only=True)
     fertilizer_name = serializers.CharField(source='fertilizer.name', read_only=True)
     recommendations = RecommendationSerializer(many=True, read_only=True)
-
-    # ДОБАВЛЕНО: Теперь лента получает массив фото
     photos = DiaryPhotoSerializer(many=True, read_only=True)
 
     class Meta:

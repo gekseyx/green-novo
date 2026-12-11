@@ -1,0 +1,97 @@
+from datetime import timedelta
+from unittest.mock import patch
+from zoneinfo import ZoneInfo
+
+from django.core.management import call_command
+from django.test import TestCase
+from django.utils import timezone
+
+from apps.accounts.models import School
+from apps.plants.models import Plant, Status
+
+from .models import WateringSchedule, WateringScheduleAdjustment
+from .weather import WeatherDay, WeatherError
+from .weather_adjustments import apply_heat
+
+
+class HeatAdjustmentTests(TestCase):
+    def setUp(self):
+        school = School.objects.create(name="Школа")
+        status = Status.objects.create(name="Здоровое", color="#008800", order=1)
+        self.plant = Plant.objects.create(
+            name="Растение", school=school, status=status, place_description="Кабинет",
+            planting_date=timezone.now(), latitude=44.72, longitude=37.77,
+        )
+        self.today = timezone.localdate(timezone.now(), ZoneInfo("Europe/Moscow"))
+        self.schedule = WateringSchedule.objects.create(
+            plant=self.plant, interval_days=6, next_watering_date=self.today + timedelta(days=3),
+        )
+
+    def test_heat_adjusts_once_and_keeps_base_interval(self):
+        target = self.schedule.next_watering_date
+        self.assertTrue(apply_heat(self.schedule.pk, target, 25))
+        self.schedule.refresh_from_db()
+        self.assertEqual(self.schedule.next_watering_date, self.today + timedelta(days=1))
+        self.assertEqual(self.schedule.interval_days, 6)
+        self.assertFalse(apply_heat(self.schedule.pk, self.schedule.next_watering_date, 30))
+        self.assertEqual(WateringScheduleAdjustment.objects.count(), 1)
+
+    def test_disabled_or_stale_and_cool_forecasts_do_not_change_schedule(self):
+        target = self.schedule.next_watering_date
+        self.assertFalse(apply_heat(self.schedule.pk, target, 24.9))
+        self.assertFalse(apply_heat(self.schedule.pk, target + timedelta(days=1), 30))
+        self.plant.use_weather_forecast = False
+        self.plant.save(update_fields=["use_weather_forecast"])
+        self.assertFalse(apply_heat(self.schedule.pk, target, 30))
+        self.assertFalse(WateringScheduleAdjustment.objects.exists())
+
+    def test_changed_location_or_schedule_invalidates_forecast(self):
+        target = self.schedule.next_watering_date
+        old_updated_at = self.schedule.updated_at
+        old_location = (self.plant.latitude, self.plant.longitude)
+        self.plant.latitude = 45.0
+        self.plant.save(update_fields=["latitude"])
+        self.assertFalse(apply_heat(
+            self.schedule.pk, target, 30, expected_location=old_location,
+            expected_schedule_updated_at=old_updated_at,
+        ))
+        self.schedule.interval_days = 7
+        self.schedule.save(update_fields=["interval_days", "updated_at"])
+        self.assertFalse(apply_heat(
+            self.schedule.pk, target, 30,
+            expected_location=(self.plant.latitude, self.plant.longitude),
+            expected_schedule_updated_at=old_updated_at,
+        ))
+        self.assertFalse(WateringScheduleAdjustment.objects.exists())
+
+    def test_manual_edit_does_not_apply_heat_twice_in_one_cycle(self):
+        self.assertTrue(apply_heat(self.schedule.pk, self.schedule.next_watering_date, 30))
+        self.schedule.refresh_from_db()
+        self.schedule.next_watering_date = self.today + timedelta(days=2)
+        self.schedule.save(update_fields=["next_watering_date", "updated_at"])
+        self.assertFalse(apply_heat(self.schedule.pk, self.schedule.next_watering_date, 30))
+        self.assertEqual(WateringScheduleAdjustment.objects.count(), 1)
+
+    def test_never_moves_date_into_past(self):
+        self.schedule.next_watering_date = self.today + timedelta(days=1)
+        self.schedule.save(update_fields=["next_watering_date"])
+        self.assertTrue(apply_heat(self.schedule.pk, self.schedule.next_watering_date, 30))
+        self.schedule.refresh_from_db()
+        self.assertEqual(self.schedule.next_watering_date, self.today)
+
+    @patch("apps.watering.management.commands.sync_weather.forecast")
+    def test_command_uses_only_forecast_for_target_date(self, get_forecast):
+        target = self.schedule.next_watering_date
+        get_forecast.return_value = [WeatherDay(target, 0, 20, 30, 25, 0)]
+        call_command("sync_weather")
+        call_command("sync_weather")
+        self.assertEqual(WateringScheduleAdjustment.objects.count(), 1)
+
+    @patch("apps.watering.management.commands.sync_weather.forecast")
+    def test_command_handles_unavailable_forecast(self, get_forecast):
+        get_forecast.side_effect = WeatherError("Нет прогноза")
+        with self.assertLogs("apps.watering.management.commands.sync_weather", level="ERROR"):
+            call_command("sync_weather")
+        self.schedule.refresh_from_db()
+        self.assertEqual(self.schedule.next_watering_date, self.today + timedelta(days=3))
+        self.assertFalse(WateringScheduleAdjustment.objects.exists())
