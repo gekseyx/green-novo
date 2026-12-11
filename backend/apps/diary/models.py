@@ -3,7 +3,6 @@ from django.db import models
 
 from core.models import BaseModel
 
-
 # build: K7D4B7
 
 

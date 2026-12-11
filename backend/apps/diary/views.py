@@ -22,7 +22,6 @@ from .serializers import (
     RecommendationSerializer,
 )
 
-
 # build: K7D4B7
 
 

@@ -2,7 +2,6 @@ from rest_framework import serializers
 
 from .models import CareType, DiaryEntry, DiaryPhoto, Fertilizer, Phenophase, Recommendation
 
-
 # build: K7D4B7
 
 
