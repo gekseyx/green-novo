@@ -1,7 +1,13 @@
 from django.urls import path
 from rest_framework.routers import DefaultRouter
 
-from .views import WateringLogViewSet, WateringScheduleViewSet, assign_schedule, water_plant, stored_weather
+from .views import (
+    WateringLogViewSet,
+    WateringScheduleViewSet,
+    assign_schedule,
+    stored_weather,
+    water_plant,
+)
 
 # Префикс /api/v1/watering/ задан в config/urls.py — здесь регистрируем без него.
 router = DefaultRouter()
