@@ -16,7 +16,9 @@ class MarkWateredTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(username="T0001", password="test-password")
         self.school = School.objects.create(name="Школа")
-        self.species = Species.objects.create(name="Фикус", watering_interval_days=3)
+        self.species = Species.objects.create(
+            name="Фикус", watering_interval_days=3, watering_norm_ml=150
+        )
         self.status = Status.objects.create(name="Здоровое", color="#4caf50", order=1)
         self.plant = Plant.objects.create(
             name="Фикус",
@@ -38,9 +40,12 @@ class MarkWateredTests(TestCase):
         self.assertEqual(schedule.owner, self.user)
         self.assertEqual(schedule.norm_source, self.species)
         self.assertEqual(schedule.interval_days, 3)
+        self.assertEqual(schedule.water_amount_ml, 150)
         self.assertEqual(log.watered_by, self.user)
         self.assertEqual(log.status, "normal")
         self.assertIsNone(log.scheduled_next_date)
+        self.assertEqual(log.planned_water_amount_ml, 150)
+        self.assertEqual(log.interval_days_at_watering, 3)
         self.assertEqual(schedule.last_watered_at, log.watered_at)
         self.assertEqual(self.plant.last_watering_at, log.watered_at)
         self.assertEqual(
@@ -62,6 +67,18 @@ class MarkWateredTests(TestCase):
         self.assertEqual(log.status, "overdue")
         self.assertEqual(schedule.next_watering_date, today + timedelta(days=5))
         self.assertEqual(WateringSchedule.objects.count(), 1)
+
+    def test_history_keeps_schedule_values_after_edit(self):
+        schedule = WateringSchedule.objects.create(
+            plant=self.plant, owner=self.user, interval_days=5, water_amount_ml=200,
+        )
+        log = mark_watered(self.plant, self.user)
+        schedule.interval_days = 7
+        schedule.water_amount_ml = 300
+        schedule.save(update_fields=["interval_days", "water_amount_ml"])
+        log.refresh_from_db()
+        self.assertEqual(log.interval_days_at_watering, 5)
+        self.assertEqual(log.planned_water_amount_ml, 200)
 
     def test_missing_species_or_interval_does_not_create_data(self):
         for species in (None, Species.objects.create(name="Без нормы")):

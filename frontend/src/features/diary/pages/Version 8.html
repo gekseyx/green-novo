@@ -1,0 +1,629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Школьный сад</title>
+
+<style>
+.sg-date-wrap{position:relative}
+.sg-date-input{width:100%;padding:14px 16px;font-size:17px;border:2px solid #2f5d3a;
+  border-radius:12px;outline:none;background:#fff;box-sizing:border-box;font-family:inherit}
+.sg-cal{position:absolute;top:calc(100% + 6px);left:0;z-index:999;width:280px;background:#fff;
+  border-radius:8px;box-shadow:0 6px 24px rgba(0,0,0,.28);padding:10px 6px 12px;display:none}
+.sg-cal.open{display:block}
+.sg-cal-head{display:flex;align-items:center;justify-content:space-between;padding:0 6px 8px}
+.sg-cal-title{font-size:16px;color:#202124;cursor:pointer;white-space:nowrap}
+.sg-cal-title b{font-weight:700}
+.sg-cal-nav{display:flex;align-items:center;gap:2px}
+.sg-cal-btn{border:none;background:none;cursor:pointer;min-width:26px;height:26px;
+  border-radius:50%;color:#444;padding:0;font-size:11px;line-height:26px}
+.sg-cal-btn:hover{background:#f1f3f4}
+.sg-cal-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#444;vertical-align:middle}
+.sg-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);text-align:center}
+.sg-cal-dow{font-size:12px;color:#5f6368;padding:6px 0 4px}
+.sg-cal-cell{font-size:13px;height:34px;line-height:34px;cursor:pointer;border-radius:4px;margin:0 auto;width:34px}
+.sg-cal-cell:hover{background:#e8f0fe}
+.sg-cal-cell.out{color:#b0b4ba}
+.sg-cal-cell.sel{background:#1a73e8;color:#fff}
+.sg-cal-big{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:8px 4px}
+.sg-cal-big div{font-size:13px;text-align:center;padding:10px 0;border-radius:20px;cursor:pointer}
+.sg-cal-big div:hover{background:#e8f0fe}
+.sg-cal-big div.sel{background:#1a73e8;color:#fff}
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  :root{
+    --green:#2f7a33; --green-dark:#276a2b; --green-btn:#2f7a33;
+    --bg:#eef2ea; --card:#e9f1e7; --card-icon:#dcead9;
+    --ink:#1c2b1c; --muted:#6b7a6b; --line:#dde5da;
+    --beige:#f6ecdc; --beige-num:#c98a2e; --red:#fbe3df; --red-num:#d0453a;
+    --orange:#e8963c; --orange-bg:#fbeedd;
+  }
+  html,body{height:100%;}
+  body{
+    font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:#e4e8e0; color:var(--ink);
+    display:flex; justify-content:center;
+  }
+  #app{
+    width:100%; max-width:430px; height:100vh; height:100dvh;
+    background:#fdfdfb; display:flex; flex-direction:column;
+    position:relative; overflow:hidden;
+    box-shadow:0 0 40px rgba(0,0,0,.15);
+  }
+  /* ── шапка ── */
+  .topbar{
+    background:var(--green); color:#fff; text-align:center;
+    font-size:19px; font-weight:700; padding:16px 20px 15px;
+    letter-spacing:.2px; flex-shrink:0;
+  }
+  /* ── контент ── */
+  .screen{ display:none; flex:1; overflow-y:auto; padding:16px 16px 100px; background:#fdfdfb;}
+  .screen.active{ display:block; }
+  h2.sec{ font-size:17px; font-weight:700; margin:2px 0 12px; }
+  .lbl{ font-size:13px; color:#3d4a3d; margin:10px 2px 6px; font-weight:600;}
+  input[type=text], input[type=date], textarea, select{
+    width:100%; border:1px solid var(--line); background:#fff;
+    border-radius:10px; padding:11px 12px; font-size:14px; color:var(--ink);
+    font-family:inherit; outline:none;
+  }
+  textarea{ resize:none; height:84px; }
+  .btn{
+    display:block; width:100%; border:none; border-radius:10px;
+    padding:13px; font-size:15px; font-weight:600; cursor:pointer;
+    font-family:inherit; text-align:center;
+  }
+  .btn-green{ background:var(--green-btn); color:#fff; }
+  .btn-green:active{ background:var(--green-dark);}
+  .btn-soft{ background:var(--card); color:var(--ink); }
+  .btn-row{ display:flex; gap:10px; margin-top:16px;}
+  .btn-row .btn{ flex:1; }
+  .mt{ margin-top:14px; }
+  /* чипы */
+  .chips{ display:flex; gap:8px; flex-wrap:wrap; }
+  .chip{
+    padding:8px 14px; border-radius:8px; font-size:13px; font-weight:600;
+    background:#e7efe4; color:#2c3a2c; cursor:pointer; border:none; font-family:inherit;
+  }
+  .chip.on{ background:var(--green); color:#fff; }
+  /* карточки растений */
+  .pcard{
+    display:flex; align-items:center; gap:12px; background:var(--card);
+    border-radius:14px; padding:12px; margin-top:10px; cursor:pointer;
+  }
+  .pico{
+    width:44px; height:44px; border-radius:10px; background:#fff;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .pcard .nm{ font-weight:700; font-size:14.5px; }
+  .pcard .sub{ font-size:12.5px; color:var(--muted); margin-top:3px;}
+  .badge{
+    display:inline-block; margin-top:6px; background:var(--orange-bg); color:#b06a12;
+    font-size:11.5px; font-weight:700; padding:3px 10px; border-radius:6px;
+  }
+  /* поиск */
+  .search-row{ display:flex; gap:8px; margin-bottom:4px;}
+  .search-row input{ flex:1; }
+  .filter-btn{
+    width:46px; border:1px solid var(--line); background:#fff; border-radius:10px;
+    display:flex; align-items:center; justify-content:center; cursor:pointer;
+  }
+  /* иконка листа */
+  .leaf-badge{ color:var(--green); }
+  /* дашборд */
+  .tiles{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:4px;}
+  .tile{ border-radius:14px; padding:16px 14px; text-align:center; }
+  .tile .num{ font-size:30px; font-weight:800; text-align:center; }
+  .tile .cap{ font-size:13px; color:#4c584c; margin-top:4px; text-align:center; }
+  .t-green{ background:var(--card); } .t-green .num{ color:var(--green);}
+  .t-beige{ background:var(--beige); } .t-beige .num{ color:var(--beige-num);}
+  .t-red{ background:var(--red); } .t-red .num{ color:var(--red-num);}
+  /* фильтры */
+  .frow{ display:flex; align-items:center; justify-content:space-between; margin:12px 0;}
+  .frow .fl{ font-size:14px; font-weight:600;}
+  .frow select{ width:150px; }
+  /* график */
+  .chart{
+    background:var(--card); border-radius:14px; padding:16px 14px 10px; margin-top:6px;
+  }
+  .bars{ display:flex; align-items:flex-end; gap:14px; height:120px; padding:0 6px;
+    border-left:1.5px solid #9db89b; border-bottom:1.5px solid #9db89b;}
+  .bar{ flex:1; border-radius:5px 5px 0 0; background:var(--green); }
+  .b-l{ opacity:.35;} .b-l2{ opacity:.5;} .b-l3{ opacity:.65;} .b-l4{ opacity:.85;}
+  .b-labels{ display:flex; gap:14px; padding:6px 6px 0; font-size:11px; color:var(--muted);}
+  .b-labels span{ flex:1; text-align:center;}
+  .yaxis{ display:flex; flex-direction:column; justify-content:space-between;
+    height:120px; font-size:10px; color:var(--muted); text-align:right;
+    width:22px; margin-right:4px; padding-bottom:1px;}
+  .chart-wrap{ display:flex; }
+  /* полив */
+  .wcard{ background:var(--card); border-radius:14px; padding:14px; margin-top:10px;}
+  .wcard .nm{ font-weight:700; font-size:14.5px;}
+  .wcard .sub{ font-size:12.5px; color:var(--muted); margin-top:4px;}
+  /* подтверждение */
+  .ok-wrap{ text-align:center; padding-top:40px;}
+  .ok-check{ width:74px; height:74px; margin:0 auto 26px; color:var(--green);}
+  .ok-text{ font-size:17px; font-weight:700; margin-bottom:30px;}
+  /* фото-сравнение */
+  .photos{ display:flex; gap:12px; margin:14px 0;}
+  .ph{ flex:1; }
+  .ph .phbox{
+    height:150px; background:var(--card); border-radius:12px;
+    display:flex; align-items:center; justify-content:center; color:var(--green);
+  }
+  .ph .phd{ text-align:center; font-size:12.5px; color:var(--muted); margin-top:8px;}
+  .yn{ display:flex; gap:12px; }
+  .yn .btn{ flex:1; }
+  /* фото-заглушка */
+  .photo-hero{
+    height:190px; background:var(--card); border-radius:14px;
+    display:flex; align-items:center; justify-content:center; color:var(--green);
+  }
+  /* зона загрузки фото */
+  .dropzone{
+    border:2px dashed #b9cc b6; border:2px dashed #b9ccb6; border-radius:12px;
+    padding:34px 10px; text-align:center; color:var(--muted); font-size:13.5px;
+    background:#fbfcfa; cursor:pointer;
+  }
+  /* ── нижняя навигация ── */
+  .nav{
+    position:absolute; bottom:0; left:0; right:0; background:#fdfdfb;
+    border-top:1px solid var(--line);
+    display:flex; padding:8px 6px 12px; z-index:5;
+  }
+  .nav-item{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:3px;
+    font-size:10.5px; color:#5b6a5b; cursor:pointer; padding:7px 2px; border-radius:12px;
+    background:none; border:none; font-family:inherit;
+  }
+  .nav-item.active{ background:var(--card); color:var(--green); font-weight:700;}
+  .nav-item svg{ width:22px; height:22px; }
+  .kv{ display:flex; justify-content:space-between; font-size:13.5px; padding:5px 2px;}
+  .kv .k{ color:var(--muted);}
+  .kv .v{ font-weight:600;}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="topbar" id="topbar"></div>
+
+  <!-- ══ 2.2 Список растений ══ -->
+  <div class="screen active" id="scr-list">
+    <div class="search-row">
+      <input type="text" id="search" placeholder="Найти растение" oninput="renderPlants()">
+      <div class="filter-btn" onclick="show('filters')">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2f7a33" stroke-width="2"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+      </div>
+    </div>
+    <button class="btn btn-green mt" onclick="show('add')">+ ДОБАВИТЬ РАСТЕНИЕ</button>
+    <div id="plantList"></div>
+  </div>
+
+  <!-- ══ 2.1 Ввод параметров ══ -->
+  <div class="screen" id="scr-add">
+    <div class="photo-hero" style="height:78px;width:78px;border-radius:16px;margin-bottom:6px;">
+      <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-4 6-7 10-9"/></svg>
+    </div>
+    <div class="lbl">Вид растения</div>
+    <input type="text" id="f-species" placeholder="Дуб черешчатый">
+    <div class="lbl">Дата посадки</div>
+    <div class="sg-date-wrap">
+  <input class="sg-date-input" type="text" id="f_date" value="08.12.2026" readonly>
+</div>
+    <div class="lbl">Статус</div>
+    <div class="chips" id="f-chips">
+      <button class="chip" onclick="pickChip(this)">Всходы</button>
+      <button class="chip on" onclick="pickChip(this)">Рост</button>
+      <button class="chip" onclick="pickChip(this)">Цветение</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-green" onclick="savePlant()">Сохранить</button>
+      <button class="btn btn-soft" onclick="show('list')">Отмена</button>
+    </div>
+  </div>
+
+  <!-- ══ 5.1 Паспорт растения ══ -->
+  <div class="screen" id="scr-passport">
+    <div class="photo-hero" style="height:230px;">
+      <svg width="60" height="60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-4 6-7 10-9"/></svg>
+    </div>
+    <h2 class="sec mt" id="pf-name">Дуб черешчатый</h2>
+    <div class="kv"><span class="k">Вид:</span><span class="v" id="pf-species">Дуб черешчатый</span></div>
+    <div class="kv"><span class="k">Дата посадки:</span><span class="v" id="pf-date">12.04.2026</span></div>
+    <div class="kv"><span class="k">Статус:</span><span class="v" id="pf-status">Рост</span></div>
+    <div class="kv"><span class="k">Высота:</span><span class="v" id="pf-height">24 см</span></div>
+    <button class="btn btn-soft mt" onclick="toast('Редактирование наблюдения')">Изменить наблюдение</button>
+    <button class="btn btn-green mt" style="margin-top:10px;" onclick="show('compare')">Сравнить фото</button>
+  </div>
+
+  <!-- ══ 5.2 Сравнение фото ══ -->
+  <div class="screen" id="scr-compare">
+    <h2 class="sec" style="margin-top:0;">Сравните рост растения</h2>
+    <div class="photos">
+      <div class="ph">
+        <div class="phbox"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-4 6-7 10-9"/></svg></div>
+        <div class="phd">12.04.2026</div>
+      </div>
+      <div class="ph">
+        <div class="phbox"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-4 6-7 10-9"/></svg></div>
+        <div class="phd">24.10.2026</div>
+      </div>
+    </div>
+    <h2 class="sec" style="font-size:16px;">Выросло ли растение?</h2>
+    <div class="yn">
+      <button class="btn btn-green" onclick="toast('Отмечено: растение выросло')">Да</button>
+      <button class="btn btn-soft" onclick="toast('Отмечено: без изменений')">Нет</button>
+    </div>
+  </div>
+
+
+  <!-- ══ 3.1 Домашний экран ученика ══ -->
+  <div class="screen" id="scr-observe">
+    <button class="btn btn-green" onclick="show('rec1')">Записать наблюдение</button>
+    <div id="obsList"></div>
+  </div>
+
+  <!-- ══ 3.2 Новая запись (шаг 1) ══ -->
+  <div class="screen" id="scr-rec1">
+    <h2 class="sec" style="margin-top:0;"></h2>
+    <div class="lbl">Дата</div>
+    <div class="sg-date-wrap">
+  <input class="sg-date-input" type="text" id="f_date" value="08.12.2026" readonly>
+</div>
+    <div class="lbl">Название растения</div>
+    <select id="r1-name">
+    <!-- заполняется скриптом из массива plants -->
+    </select>
+    <div class="dropzone mt" onclick="toast('Выберите фото из галереи')">Добавить фото</div>
+    <h2 class="sec" style="margin-top:18px;">Выберите статус</h2>
+    <div class="chips" id="r1-chips">
+      <button class="chip" onclick="pickChip(this)">Всходы</button>
+      <button class="chip on" onclick="pickChip(this)">Рост</button>
+      <button class="chip" onclick="pickChip(this)">Цветение</button>
+    </div>
+    <button class="btn btn-green mt" onclick="show('rec2')">Далее</button>
+  </div>
+
+  <!-- ══ 3.3 Новая запись (шаг 2) ══ -->
+  <div class="screen" id="scr-rec2">
+    <h2 class="sec" style="margin-top:0;"></h2>
+    <div class="lbl">Высота (см)</div>
+    <input type="text" id="r2-height" value="24">
+    <div class="lbl">Комментарий</div>
+    <textarea id="r2-comment">Появились новые листья. Растение выглядит здоровым.</textarea>
+    <label style="display:flex;align-items:center;gap:9px;margin-top:14px;font-size:13.5px;">
+      <input type="checkbox" style="width:17px;height:17px;accent-color:#2f7a33;"> Есть проблемы с растением
+    </label>
+    <label style="display:flex;align-items:center;gap:9px;margin-top:10px;font-size:13.5px;">
+      <input type="checkbox" style="width:17px;height:17px;accent-color:#2f7a33;"> Внести удобрение
+    </label>
+    <button class="btn btn-green mt" onclick="saveObservation()">Сохранить</button>
+  </div>
+
+  <!-- ══ 3.4 Подтверждение ══ -->
+  <div class="screen" id="scr-ok">
+    <div class="ok-wrap">
+      <div class="ok-check">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" width="74" height="74"><path d="M4 12.5l5.5 5.5L20 6.5"/></svg>
+      </div>
+      <div class="ok-text">Запись сохранена</div>
+      <button class="btn btn-green" onclick="goHome()">На главную</button>
+    </div>
+  </div>
+
+  <!-- ══ 4.1 Дашборд ══ -->
+  <div class="screen" id="scr-dash">
+    <h2 class="sec" style="margin-top:0;">Ваш сад в цифрах</h2>
+    <div class="tiles">
+      <div class="tile t-green"><div class="num" id="d-obs">128</div><div class="cap">Наблюдений</div></div>
+      <div class="tile t-beige"><div class="num">6</div><div class="cap">Группы</div></div>
+      <div class="tile t-green"><div class="num" id="d-plants">24</div><div class="cap">Растения</div></div>
+      <div class="tile t-red"><div class="num" id="d-risk">3</div><div class="cap">Угрозы</div></div>
+    </div>
+    <button class="btn btn-soft mt" onclick="show('risk')">В зоне риска</button>
+    <button class="btn btn-soft" style="margin-top:10px;" onclick="show('graph')">График</button>
+  </div>
+
+  <!-- ══ 4.2 Фильтры ══ -->
+  <div class="screen" id="scr-filters">
+    <h2 class="sec" style="margin-top:0;">Параметры обзора</h2>
+    <div class="frow"><span class="fl">Класс</span>
+      <select><option>Все классы</option><option>5 «А»</option><option>6 «Б»</option></select></div>
+    <div class="frow"><span class="fl">Период</span>
+      <select><option>Этот месяц</option><option>Неделя</option><option>Весь год</option></select></div>
+  </div>
+
+  <!-- ══ 4.3 График ══ -->
+  <div class="screen" id="scr-graph">
+    <h2 class="sec" style="margin-top:0;">Динамика наблюдений</h2>
+    <div style="font-size:13.5px;color:var(--muted);margin-bottom:4px;">Наблюдения</div>
+        <div class="frow"><span class="fl">Период</span>
+      <select><option>Этот месяц</option><option>Неделя</option><option>Весь год</option></select></div>
+    <div class="chart">
+      <div class="chart-wrap">
+        <div class="yaxis"><span>20</span><span>10</span><span>0</span></div>
+        <div style="flex:1;">
+          <div class="bars">
+            <div class="bar b-l" style="height:38%"></div><div class="bar b-l2" style="height:55%"></div>
+            <div class="bar b-l3" style="height:34%"></div><div class="bar b-l4" style="height:72%"></div>
+            <div class="bar" style="height:92%"></div><div class="bar b-l2" style="height:48%"></div>
+          </div>
+          <div class="b-labels"><span>Пн</span><span>Вт</span><span>Ср</span><span>Чт</span><span>Пт</span><span>Сб</span></div>
+        </div>
+      </div>
+      <div style="text-align:center;font-size:12.5px;color:var(--muted);margin-top:8px;">День недели</div>
+    </div>
+  </div>
+
+  <!-- ══ 4.4 В зоне риска ══ -->
+  <div class="screen" id="scr-risk">
+    <h2 class="sec" style="margin-top:0;">Требуют внимания</h2>
+    <div id="riskList"></div>
+  </div>
+
+  <!-- ══ навигация ══ -->
+  <div class="nav">
+    <button class="nav-item" data-tab="list" onclick="goHome()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-4 6-7 10-9"/></svg>
+      Паспорт</button>
+    <button class="nav-item" data-tab="water" onclick="tab('water')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>
+      Полив</button>
+    <button class="nav-item" data-tab="observe" onclick="tab('observe')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>
+      Наблюдение</button>
+    <button class="nav-item" data-tab="dash" onclick="tab('dash')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16v11H9l-5 4z"/></svg>
+      Ассистент</button>
+  </div>
+</div>
+
+<div id="toast" style="position:absolute;bottom:96px;left:50%;transform:translateX(-50%);
+  background:#274d29;color:#fff;padding:9px 18px;border-radius:20px;font-size:13px;
+  opacity:0;transition:opacity .25s;pointer-events:none;z-index:9;white-space:nowrap;"></div>
+
+<script>
+const titles = {
+  list:'Список растений', add:'Ввод параметров', passport:'Паспорт растения',
+  compare:'Сравнение фото', water:'Полив', observe:'Домашний экран ученика',
+  rec1:'Новая запись', rec2:'Новая запись', ok:'Подтверждение',
+  dash:'Дашборд / Обзор сада', filters:'Фильтры', graph:'График', risk:'В зоне риска'
+};
+const tabOf = { list:'list', add:'list', passport:'list', compare:'list',
+  water:'water', observe:'observe', rec1:'observe', rec2:'observe', ok:'observe',
+  dash:'dash', filters:'list', graph:'dash', risk:'dash' };
+
+let plants = [
+  {name:'Дуб черешчатый',  date:'12.04.2026', status:'Рост', height:'24 см', obs:'27.03.2026', risk:true},
+  {name:'Клён остролистный', date:'15.04.2026', status:'Рост', height:'18 см', obs:'07.04.2026', risk:true},
+  {name:'Берёза повислая', date:'18.04.2026', status:'Рост', height:'31 см', obs:'17.03.2026', risk:true}
+];
+
+function leafSVG(){
+  return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2f7a33" stroke-width="1.6"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z"/><path d="M5 19c3-4 6-7 10-9"/></svg>';
+}
+function renderPlants(){
+  const q = (document.getElementById('search').value||'').toLowerCase();
+  document.getElementById('plantList').innerHTML = plants
+    .filter(p=>p.name.toLowerCase().includes(q))
+    .map((p,i)=>`<div class="pcard" onclick="openPassport(${plants.indexOf(p)})">
+      <div class="pico">${leafSVG()}</div>
+      <div><div class="nm">${p.name}</div><div class="sub">Посадка: ${p.date}</div></div></div>`).join('');
+  document.getElementById('obsList').innerHTML = plants
+    .map(p=>`<div class="pcard" onclick="openPassport(${plants.indexOf(p)})">
+      <div class="pico">${leafSVG()}</div>
+      <div><div class="nm">${p.name}</div><div class="sub">Последнее наблюдение<br>${p.obs}</div></div></div>`).join('');
+  document.getElementById('riskList').innerHTML = plants
+    .filter(p=>p.risk)
+    .map(p=>`<div class="pcard" onclick="openPassport(${plants.indexOf(p)})">
+      <div class="pico">${leafSVG()}</div>
+      <div><div class="nm">${p.name}</div><div class="sub">Посадка: ${p.date}</div>
+        <span class="badge">Угроза</span></div></div>`).join('');
+}
+function show(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('scr-'+id).classList.add('active');
+  document.getElementById('topbar').textContent = '';
+  document.querySelectorAll('.nav-item').forEach(n=>
+    n.classList.toggle('active', n.dataset.tab===tabOf[id]));
+  document.querySelector('#app .screen.active').scrollTop = 0;
+}
+function tab(t){ show(t==='list'?'list':t==='water'?'water':t==='observe'?'observe':'dash'); }
+function goHome(){ show('list'); }
+function pickChip(btn){
+  btn.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));
+  btn.classList.add('on');
+}
+function openPassport(i){
+  const p = plants[i];
+  document.getElementById('pf-name').textContent = p.name;
+  document.getElementById('pf-species').textContent = p.name;
+  document.getElementById('pf-date').textContent = p.date;
+  document.getElementById('pf-status').textContent = p.status;
+  document.getElementById('pf-height').textContent = p.height;
+  show('passport');
+}
+function savePlant(){
+  const name = document.getElementById('f-species').value.trim() || 'Новое растение';
+  const date = (document.getElementById('f_date')||{}).value || '—';
+  plants.push({name, date, status:document.querySelector('#f-chips .chip.on').textContent,
+    height:'—', obs:'—', risk:false});
+  document.getElementById('f-species').value='';
+  const d = document.getElementById('f_date'); if (d) d.value = '';
+  renderPlants(); show('list'); toast('Растение добавлено в сад');
+}
+function saveObservation(){
+  const d = document.getElementById('r1_date');
+  plants[0].obs = (d && d.value) || '24.04.2026';
+  const h = document.getElementById('r2_height').value || '24';
+  plants[0].height = h + ' см';
+  document.getElementById('pf-height').textContent = plants[0].height;
+  show('ok');
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(t._h); t._h = setTimeout(()=>t.style.opacity=0, 1800);
+}
+renderPlants();
+/* ── Выпадающий список растений для записи наблюдения ── */
+function fillObservationPlants(){
+  const sel = document.getElementById('r1-name');
+  if(!sel) return;
+  sel.innerHTML = plants
+    .map(p => `<option value="${p.name}">${p.name}</option>`)
+    .join('');
+}
+
+// Заполняем при загрузке
+fillObservationPlants();
+
+// Если растения добавляются/удаляются — обновляем список
+const _origRenderPlants = renderPlants;
+renderPlants = function(){
+  _origRenderPlants();
+  fillObservationPlants();
+};
+
+/* ── Календарь ── */
+(function(){
+  var MONTHS=['янв.','февр.','марта','апр.','мая','июня','июля','авг.','сент.','окт.','нояб.','дек.'];
+  var MONTHS_SHORT=['янв','февр','мар','апр','май','июн','июл','авг','сент','окт','нояб','дек'];
+  var DOW=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+  function pad(n){return n<10?'0'+n:''+n}
+
+  document.querySelectorAll('.sg-date-wrap').forEach(init);
+
+  function init(wrap){
+    var input=wrap.querySelector('.sg-date-input');
+    var popup=document.createElement('div');
+    popup.className='sg-cal';
+    wrap.appendChild(popup);
+
+    var mode='days', view=null, sel=null, yearBase=0;
+
+    function parse(v){
+      var p=(v||'').split('.');
+      if(p.length!==3) return null;
+      var d=+p[0],m=+p[1]-1,y=+p[2];
+      if(!d||!y||m<0||m>11||d<1||d>31) return null;
+      return {d:d,m:m,y:y};
+    }
+    sel=parse(input.value);
+    var now=new Date();
+    view=sel?{y:sel.y,m:sel.m}:{y:now.getFullYear(),m:now.getMonth()};
+
+    function fmt(){return pad(sel.d)+'.'+pad(sel.m+1)+'.'+sel.y}
+    function open(){
+      mode='days';                    // сброс режима при каждом открытии
+      popup.classList.add('open');
+      render();
+    }
+    function close(){popup.classList.remove('open')}
+    function goMonths(){mode='months';render()}
+    function goYears(){mode='years';yearBase=Math.floor(view.y/12)*12;render()}
+
+    input.addEventListener('click',function(e){
+      e.stopPropagation();
+      popup.classList.contains('open')?close():open();
+    });
+    input.addEventListener('focus',function(){try{input.setSelectionRange(0,2)}catch(e){}});
+    document.addEventListener('click',function(e){if(!wrap.contains(e.target))close()});
+    popup.addEventListener('click',function(e){e.stopPropagation()});
+
+    function render(){
+      if(mode==='days')renderDays();
+      else if(mode==='months')renderMonths();
+      else renderYears();
+    }
+
+    function renderDays(){
+      var shift=(new Date(view.y,view.m,1).getDay()+6)%7;
+      var dim=new Date(view.y,view.m+1,0).getDate();
+      var cells=Math.ceil((shift+dim)/7)*7;
+      var h='<div class="sg-cal-head"><div class="sg-cal-title" data-mode="months">'
+          +'<span>'+MONTHS[view.m]+'</span> <b data-year="1">'+view.y+' г.</b></div>'
+          +'<div class="sg-cal-nav">'
+          +'<button class="sg-cal-btn" data-nav="-1">◀</button>'
+          +'<button class="sg-cal-btn" data-mode="months"><span class="sg-cal-dot"></span></button>'
+          +'<button class="sg-cal-btn" data-nav="1">▶</button>'
+          +'</div></div><div class="sg-cal-grid">';
+      DOW.forEach(function(d){h+='<div class="sg-cal-dow">'+d+'</div>'});
+      for(var i=0;i<cells;i++){
+        var dNum=i-shift+1, inMonth=dNum>=1&&dNum<=dim;
+        var cls='sg-cal-cell'+(inMonth?'':' out');
+        if(sel&&inMonth&&sel.d===dNum&&sel.m===view.m&&sel.y===view.y)cls+=' sel';
+        var shown = inMonth ? dNum : new Date(view.y,view.m,dNum).getDate();
+        h+='<div class="'+cls+'"'+(inMonth?' data-day="'+dNum+'"':'')+'>'+shown+'</div>';
+      }
+      popup.innerHTML=h+'</div>';
+      var yEl=popup.querySelector('[data-year]'); if(yEl) yEl.onclick=function(e){e.stopPropagation();goYears()};
+      popup.querySelectorAll('[data-mode="months"]').forEach(function(el){
+        el.onclick=function(e){e.stopPropagation();goMonths()};
+      });
+      popup.querySelectorAll('[data-nav]').forEach(function(el){
+        el.onclick=function(){
+          view.m+=+el.getAttribute('data-nav');
+          if(view.m<0){view.m=11;view.y--}
+          if(view.m>11){view.m=0;view.y++}
+          render();
+        };
+      });
+      popup.querySelectorAll('[data-day]').forEach(function(el){
+        el.onclick=function(){
+          sel={d:+el.getAttribute('data-day'),m:view.m,y:view.y};
+          input.value=fmt();
+          close();
+        };
+      });
+    }
+
+
+    function renderMonths(){
+      var h='<div class="sg-cal-head"><div class="sg-cal-title"><b>'+view.y+' г.</b></div>'
+      +'<div class="sg-cal-nav">'
+      +'<button class="sg-cal-btn" data-nav="-1">◀</button>'
+      +'<button class="sg-cal-btn" data-mode="days">✕</button>'
+      +'<button class="sg-cal-btn" data-nav="1">▶</button>'
+      +'</div></div><div class="sg-cal-big">';
+  for(var i=0;i<12;i++)
+    h+='<div'+(i===view.m?' class="sel"':'')+' data-m="'+i+'">'+MONTHS_SHORT[i]+'</div>';
+  popup.innerHTML=h+'</div>';
+  popup.querySelector('[data-mode="days"]').onclick=function(e){e.stopPropagation();mode='days';render()};
+  popup.querySelectorAll('[data-nav]').forEach(function(el){
+    el.onclick=function(){view.y+=+el.getAttribute('data-nav');render()};
+  });
+  popup.querySelectorAll('[data-m]').forEach(function(el){
+    el.onclick=function(){view.m=+el.getAttribute('data-m');mode='days';render()};
+  });
+}
+
+
+
+    function renderYears(){
+      yearBase = Math.floor(view.y/12)*12;
+      var h='<div class="sg-cal-head"><div class="sg-cal-title"><b>'+yearBase+' – '+(yearBase+11)+'</b></div>'
+          +'<div class="sg-cal-nav">'
+          +'<button class="sg-cal-btn" data-nav="-1">◀</button>'
+          +'<button class="sg-cal-btn" data-mode="months">✕</button>'
+          +'<button class="sg-cal-btn" data-nav="1">▶</button>'
+          +'</div></div><div class="sg-cal-big">';
+      for(var i=0;i<12;i++){
+        var y=yearBase+i;
+        h+='<div'+(y===view.y?' class="sel"':'')+' data-y="'+y+'">'+y+'</div>';
+      }
+      popup.innerHTML=h+'</div>';
+      popup.querySelector('[data-mode="months"]').onclick=function(e){e.stopPropagation();goMonths()};
+      popup.querySelectorAll('[data-nav]').forEach(function(el){
+        el.onclick=function(){yearBase+=+el.getAttribute('data-nav');render()};
+      });
+      popup.querySelectorAll('[data-y]').forEach(function(el){
+        el.onclick=function(){view.y=+el.getAttribute('data-y');goMonths()};
+      });
+    }
+  }
+})();
+</script>
+
+</body>
+</html>

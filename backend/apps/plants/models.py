@@ -5,7 +5,7 @@
 поля для модулей watering/diary/бота: Plant.id (int PK), school, species
 (нормы полива вида), status (название/цвет), phenophase, planting_date,
 latitude/longitude, soil_type, soil_moisture_target_percent,
-use_weather_forecast.
+use_weather_forecast, is_outdoor.
 
 Правила платформы: важные данные архивируются (archive()), а не удаляются;
 справочники Status/Phenophase/HistoryEntry архивными не считаются, но
@@ -258,6 +258,13 @@ class Plant(BaseModel):
         blank=True,
         validators=[MaxValueValidator(100)],
     )
+    # Признак уличного размещения: дождь и прогноз применяются только к таким
+    # растениям (запрос команды watering от 10.12.2026).
+    is_outdoor = models.BooleanField(
+        "На улице",
+        default=True,
+        help_text="Дождь и прогноз погоды учитываются только для уличных растений",
+    )
     # Флаг учёта прогноза погоды при корректировке графика полива
     # (требование владельца от 07.12.2026, контракт для watering).
     use_weather_forecast = models.BooleanField("Учитывать прогноз погоды", default=True)
@@ -343,6 +350,7 @@ class Request(BaseModel):
         NEW_SPECIES = "new_species", "Новый вид"
         CORRECTION = "correction", "Исправление карточки"
         REPLACEMENT = "replacement", "Замена растения"
+        WATERING_CANCEL = "watering_cancel", "Отмена полива"
 
     class Status(models.TextChoices):
         PENDING = "pending", "На рассмотрении"
@@ -410,6 +418,10 @@ class Request(BaseModel):
         return f"{self.get_type_display()} #{self.pk} ({self.get_status_display()})"
 
     def clean(self) -> None:
+        # Отмена полива всегда относится к конкретному растению.
+        if self.type == self.Type.WATERING_CANCEL and self.plant_id is None:
+            raise ValidationError({"plant": "Укажите растение."})
+
         # У растения не более одной открытой заявки на замену.
         if (
             self.type == self.Type.REPLACEMENT

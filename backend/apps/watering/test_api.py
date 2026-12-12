@@ -104,6 +104,30 @@ class WateringApiTests(APITestCase):
             WateringSchedule.objects.create(plant=plant, interval_days=0)
         self.assertFalse(WateringSchedule.objects.filter(plant=plant).exists())
 
+    def test_teacher_can_update_schedule_water_amount(self):
+        plant = self.make_plant()
+        schedule = self.make_schedule(plant)
+        self.client.force_authenticate(self.teacher)
+        response = self.client.patch(
+            f"/api/v1/watering/schedules/{schedule.pk}/", {"water_amount_ml": 250}, format="json"
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertEqual(response.data["water_amount_ml"], 250)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.water_amount_ml, 250)
+
+    def test_editing_notes_preserves_adjusted_next_date(self):
+        plant = self.make_plant()
+        schedule = self.make_schedule(plant)
+        target = schedule.next_watering_date
+        self.client.force_authenticate(self.teacher)
+        response = self.client.patch(
+            f"/api/v1/watering/schedules/{schedule.pk}/", {"notes": "Утром"}, format="json"
+        )
+        self.assertEqual(response.status_code, 200, response.data)
+        schedule.refresh_from_db()
+        self.assertEqual(schedule.next_watering_date, target)
+
     def test_student_cannot_create_edit_or_delete_schedule(self):
         plant = self.make_plant(responsible=self.student)
         schedule = self.make_schedule(plant)
@@ -171,6 +195,8 @@ class WateringApiTests(APITestCase):
         plant.refresh_from_db()
         self.assertEqual(schedule.interval_days, self.species.watering_interval_days)
         self.assertEqual(log.watered_by_id, self.student.pk)
+        self.assertEqual(response.data["interval_days_at_watering"], schedule.interval_days)
+        self.assertEqual(response.data["planned_water_amount_ml"], schedule.water_amount_ml)
         self.assertEqual(schedule.last_watered_at, log.watered_at)
         self.assertEqual(plant.last_watering_at, log.watered_at)
         self.assertEqual(
