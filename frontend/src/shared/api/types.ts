@@ -142,6 +142,7 @@ export interface PlantRequest {
   curator_role: UserRole | null;
   status: PlantRequestStatus;
   resolved_at: string | null;
+  decision_reason?: string;
   created_at: string;
   updated_at: string;
   archived_at: string | null;

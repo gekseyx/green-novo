@@ -1,10 +1,10 @@
 import {
   IonBadge, IonButton, IonCard, IonCardContent, IonCardHeader, IonCardTitle, IonContent,
   IonHeader, IonLabel, IonNote, IonPage, IonSegment, IonSegmentButton, IonSelect,
-  IonSelectOption, IonSpinner, IonTitle, IonToolbar, useIonAlert, useIonViewWillEnter,
+  IonSelectOption, IonSpinner, IonTextarea, IonTitle, IonToolbar, useIonAlert, useIonViewWillEnter,
 } from "@ionic/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 import type { PlantRequest, PlantRequestStatus, PlantRequestType } from "../../../shared/api/types";
 import { useAuthStore } from "../../../shared/stores/auth";
@@ -22,6 +22,9 @@ function RequestCard({ item }: { item: PlantRequest }) {
   const queryClient = useQueryClient();
   const [confirm] = useIonAlert();
   const [speciesId, setSpeciesId] = useState<number>();
+  const [approveReason, setApproveReason] = useState("");
+  const [rejecting, setRejecting] = useState(false);
+  const [rejectReason, setRejectReason] = useState("");
   const submitting = useRef(false);
   const curator = user?.role === "admin" || (user?.role === "teacher" && user.profile.schools.some(
     (school) => Number(school.id) === item.school && school.is_responsible));
@@ -32,9 +35,12 @@ function RequestCard({ item }: { item: PlantRequest }) {
     enabled: canDecide && needsSpecies, networkMode: "always",
   });
   const mutation = useMutation({
-    mutationFn: (decision: "approve" | "reject") => decidePlantRequest(item.id, decision, speciesId),
+    mutationFn: (payload: { decision: "approve" | "reject"; reason: string }) => decidePlantRequest(
+      item.id, payload.decision, { speciesId, reason: payload.reason },
+    ),
     networkMode: "always", retry: false,
     onSuccess: async () => {
+      setRejecting(false); setApproveReason(""); setRejectReason("");
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["plant-requests", user?.id] }),
         queryClient.invalidateQueries({ queryKey: ["plants", user?.id], refetchType: "all" }),
@@ -43,8 +49,13 @@ function RequestCard({ item }: { item: PlantRequest }) {
     onSettled: () => { submitting.current = false; },
   });
   const decide = (decision: "approve" | "reject") => {
-    if (submitting.current || mutation.isPending) return;
-    submitting.current = true; mutation.mutate(decision);
+    const reason = decision === "approve" ? approveReason.trim() : rejectReason.trim();
+    if (submitting.current || mutation.isPending || (decision === "reject" && !reason)) return;
+    submitting.current = true; mutation.mutate({ decision, reason });
+  };
+  const submitReject = (event: FormEvent) => {
+    event.preventDefault();
+    decide("reject");
   };
   const approve = () => {
     if (item.type !== "replacement") { decide("approve"); return; }
@@ -57,6 +68,7 @@ function RequestCard({ item }: { item: PlantRequest }) {
       <IonBadge color={item.status === "approved" ? "success" : item.status === "rejected" ? "danger" : "medium"}>{statusLabels[item.status]}</IonBadge>
       <p>Создана: {formatDate(item.created_at)}</p>
       {item.resolved_at && <p>Решение: {formatDate(item.resolved_at)}</p>}
+      {item.decision_reason && <p style={{ whiteSpace: "pre-wrap" }}>Причина решения: {item.decision_reason}</p>}
       {item.proposed_species && <p>Предложенный вид: {item.proposed_species}</p>}
       <p style={{ whiteSpace: "pre-wrap" }}>{item.problem_description}</p>
       {item.photo_file && <p>К заявке приложена фотография.</p>}
@@ -71,8 +83,23 @@ function RequestCard({ item }: { item: PlantRequest }) {
           </IonSelect>
           {references.isError && <PlantError error={references.error} retry={() => void references.refetch()} />}
         </>}
-        <IonButton onClick={approve} disabled={mutation.isPending || (needsSpecies && !item.proposed_species && speciesId === undefined)}>Одобрить</IonButton>
-        <IonButton color="danger" fill="outline" disabled={mutation.isPending} onClick={() => decide("reject")}>Отклонить</IonButton>
+        <IonTextarea label="Комментарий к одобрению (необязательно)" labelPlacement="stacked" fill="outline"
+          maxlength={500} autoGrow value={approveReason} disabled={mutation.isPending}
+          onIonInput={(event) => setApproveReason(event.detail.value ?? "")} />
+        <div>
+          <IonButton onClick={approve} disabled={mutation.isPending || (needsSpecies && !item.proposed_species && speciesId === undefined)}>Одобрить</IonButton>
+          <IonButton color="danger" fill="outline" disabled={mutation.isPending}
+            onClick={() => { setRejecting(!rejecting); mutation.reset(); }}>
+            {rejecting ? "Скрыть отклонение" : "Отклонить"}
+          </IonButton>
+        </div>
+        {rejecting && <form onSubmit={submitReject} className="space-y-2">
+          <IonTextarea label="Причина решения *" labelPlacement="stacked" fill="outline" required
+            maxlength={500} autoGrow value={rejectReason} disabled={mutation.isPending}
+            onIonInput={(event) => setRejectReason(event.detail.value ?? "")} />
+          <IonNote className="block">Причина обязательна и будет видна в карточке заявки.</IonNote>
+          <IonButton type="submit" expand="block" color="danger" disabled={!rejectReason.trim() || mutation.isPending}>Отклонить заявку</IonButton>
+        </form>}
       </div>}
       {mutation.isError && <PlantError error={mutation.error} />}
     </IonCardContent>
