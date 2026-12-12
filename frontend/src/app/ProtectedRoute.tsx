@@ -18,3 +18,11 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
   if (status === "guest") return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
+
+/** Пропускает только персонал (учителя и администраторов); учеников возвращает в кабинет. */
+export function StaffRoute({ children }: { children: ReactNode }) {
+  const user = useAuthStore((state) => state.user);
+
+  if (user?.role !== "teacher" && user?.role !== "admin") return <Navigate to="/plants" replace />;
+  return <>{children}</>;
+}
