@@ -70,6 +70,8 @@ export function PublicMapPage() {
           name: plant.name,
           species: plant.species?.name ?? "Вид не подтверждён",
           school: plant.school.name,
+          // Цвет маркера для paint-выражения ["get", "color"] слоя circle.
+          color: publicStatusColor(plant.status.color),
           statusName: plant.status.name,
           statusColor: plant.status.color,
           url: `/public/plants/${plant.id}`,
