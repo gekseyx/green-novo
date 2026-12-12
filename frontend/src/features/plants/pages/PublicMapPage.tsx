@@ -3,7 +3,7 @@ import {
 } from "@ionic/react";
 import { useQuery } from "@tanstack/react-query";
 import type { Feature, FeatureCollection, Point } from "geojson";
-import { type GeoJSONSource, type MapLibreMap, Popup } from "maplibre-gl";
+import { type GeoJSONSource, LngLatBounds, type MapLibreMap, Popup } from "maplibre-gl";
 import { useEffect, useRef, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { Link, useNavigate } from "react-router-dom";
@@ -81,40 +81,46 @@ export function PublicMapPage() {
       })),
     };
     const source = map.getSource(PLANTS_SOURCE);
-    if (source) {
+    if (!source) {
+      map.addSource(PLANTS_SOURCE, { type: "geojson", data: collection });
+      map.addLayer({
+        id: PLANTS_LAYER, type: "circle", source: PLANTS_SOURCE,
+        paint: {
+          "circle-radius": 9,
+          "circle-color": ["get", "color"],
+          "circle-opacity": 0.95,
+          "circle-stroke-color": "#243b33",
+          "circle-stroke-width": 2,
+        },
+      });
+      map.on("mouseenter", PLANTS_LAYER, () => { map.getCanvas().style.cursor = "pointer"; });
+      map.on("mouseleave", PLANTS_LAYER, () => { map.getCanvas().style.cursor = ""; });
+      map.on("click", PLANTS_LAYER, (event) => {
+        const feature = event.features?.[0];
+        if (!feature?.geometry || feature.geometry.type !== "Point") return;
+        const properties = feature.properties as PlantPinProperties;
+        popupRef.current?.popup.remove();
+        const holder = document.createElement("div");
+        // Попап живёт вне React-дерева, поэтому контент монтируем отдельным root.
+        const [lng, lat] = feature.geometry.coordinates;
+        const popup = new Popup({ maxWidth: "280px" })
+          .setLngLat([lng, lat])
+          .setDOMContent(holder)
+          .addTo(map);
+        const root = createRoot(holder);
+        root.render(<PlantPopupCard properties={properties} onOpen={() => { popup.remove(); navigate(properties.url); }} />);
+        popup.on("close", () => root.unmount());
+        popupRef.current = { popup, root };
+      });
+    } else {
       (source as GeoJSONSource).setData(collection);
-      return;
     }
-    map.addSource(PLANTS_SOURCE, { type: "geojson", data: collection });
-    map.addLayer({
-      id: PLANTS_LAYER, type: "circle", source: PLANTS_SOURCE,
-      paint: {
-        "circle-radius": 9,
-        "circle-color": ["get", "color"],
-        "circle-opacity": 0.95,
-        "circle-stroke-color": "#243b33",
-        "circle-stroke-width": 2,
-      },
-    });
-    map.on("mouseenter", PLANTS_LAYER, () => { map.getCanvas().style.cursor = "pointer"; });
-    map.on("mouseleave", PLANTS_LAYER, () => { map.getCanvas().style.cursor = ""; });
-    map.on("click", PLANTS_LAYER, (event) => {
-      const feature = event.features?.[0];
-      if (!feature?.geometry || feature.geometry.type !== "Point") return;
-      const properties = feature.properties as PlantPinProperties;
-      popupRef.current?.popup.remove();
-      const holder = document.createElement("div");
-      // Попап живёт вне React-дерева, поэтому контент монтируем отдельным root.
-      const [lng, lat] = feature.geometry.coordinates;
-      const popup = new Popup({ maxWidth: "280px" })
-        .setLngLat([lng, lat])
-        .setDOMContent(holder)
-        .addTo(map);
-      const root = createRoot(holder);
-      root.render(<PlantPopupCard properties={properties} onOpen={() => { popup.remove(); navigate(properties.url); }} />);
-      popup.on("close", () => root.unmount());
-      popupRef.current = { popup, root };
-    });
+    // Метки важнее стартового фолбэка: вписываем все растения в кадр.
+    if (plants.length > 0) {
+      const bounds = new LngLatBounds();
+      for (const plant of plants) bounds.extend([plant.longitude, plant.latitude]);
+      map.fitBounds(bounds, { padding: 60, maxZoom: 13 });
+    }
   }, [map, plants]);
 
   return <IonPage>
@@ -137,7 +143,7 @@ export function PublicMapPage() {
             {statuses.map((status) => <PublicPlantStatus key={`${status.name}:${status.color}`} status={status} />)}
           </div>
           <section aria-label="Карта растений Новороссийска">
-            <MapView key={mapVersion} className="public-plant-map" onReady={setMap} onTileError={() => setTileError(true)} />
+            <MapView key={mapVersion} className="public-plant-map" geolocate={false} onReady={setMap} onTileError={() => setTileError(true)} />
           </section>
           {tileError && <div role="status">
             <p>Не удалось загрузить часть карты OpenStreetMap. Метки и список растений доступны.</p>
