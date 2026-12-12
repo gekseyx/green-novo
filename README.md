@@ -5,7 +5,7 @@
 ## Стек
 
 - **Бэкенд:** Python 3, Django DRF, SQLite. Бот Max — отдельный Python-сервис (FastAPI).
-- **Фронтенд:** TypeScript, React, Vite SPA, TailwindCSS, Ionic Framework, TanStack Query + Zustand, Dexie (локальное хранилище), OpenStreetMap + Leaflet.
+- **Фронтенд:** TypeScript, React, Vite SPA, TailwindCSS, Ionic Framework, TanStack Query + Zustand, Dexie (локальное хранилище), OpenStreetMap + MapLibre GL JS.
 - **Без Docker**: каждый сервис запускается локально (venv / npm / uvicorn).
 
 ## Подпроекты и владельцы

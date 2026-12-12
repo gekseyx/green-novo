@@ -2,7 +2,7 @@
 
 TypeScript + React + Vite + **Ionic Framework** (компоненты) + TailwindCSS (утилитарные стили).
 
-Состояние: **TanStack Query** (серверное), **Zustand** (клиентское), **Dexie** (локальное IndexedDB). Карты: **OpenStreetMap + Leaflet** (`shared/components/MapView`).
+Состояние: **TanStack Query** (серверное), **Zustand** (клиентское), **Dexie** (локальное IndexedDB). Карты: **OpenStreetMap + MapLibre GL JS** (`shared/components/MapView`; стартовая позиция — местоположение пользователя, иначе `MAP_START_POSITION` из корневого `.env` монорепо, шаблон — `.env.example`).
 
 ## Структура
 
@@ -26,4 +26,4 @@ npm run build    # type-check + сборка в dist/
 4. Офлайн-кэш — расширяйте схему `shared/lib/db.ts` через PR (или держите локальную Dexie-базу в своей папке).
 5. Маршрут + таб подключаются в `src/app/App.tsx` (PR к владельцу платформы).
 
-> Версии связаны: Ionic 8 требует React Router v5 (`react-router-dom` зафиксирован), `react-leaflet@4` — React 18. Обновление React — только синхронно со всеми этими пакетами.
+> Версии связаны: Ionic 8 требует React Router v5 (`react-router-dom` зафиксирован). Обновление React — только синхронно со всеми этими пакетами. Карты (`maplibre-gl`) от версии React не зависят.
