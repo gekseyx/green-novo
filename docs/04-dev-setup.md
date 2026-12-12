@@ -15,7 +15,9 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements/dev.txt
 python manage.py migrate                 # SQLite, создаётся автоматически
+python manage.py seed_plants_reference   # обязательно: без справочника статусов создание растений падает с 400
 python manage.py create_demo_data        # школа, класс, учитель T0001, ученик S0001
+python manage.py sync_weather            # необязательно: прогноз для виджета погоды и корректировки полива
 python manage.py runserver               # http://localhost:8000
 ```
 
@@ -54,7 +56,7 @@ uvicorn app.main:app --reload --port 8080   # http://localhost:8080
 | Swagger UI | http://localhost:8000/api/docs/ (прод: https://green.ano-cst.ru/api/docs/) |
 | OpenAPI-схема | http://localhost:8000/api/schema/ (прод: https://green.ano-cst.ru/api/schema/) |
 | Бэкап БД | скопировать файл `backend/db.sqlite3` |
-| Сброс данных разработки | удалить `backend/db.sqlite3`, затем `migrate` + demo-команды |
+| Сброс данных разработки | удалить `backend/db.sqlite3`, затем `migrate` + `seed_plants_reference` + `create_demo_data` |
 
 ## Типичные проблемы
 

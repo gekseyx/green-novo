@@ -36,7 +36,9 @@ cd backend
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements/dev.txt
 python manage.py migrate
+python manage.py seed_plants_reference   # обязательно: справочники видов/статусов растений
 python manage.py create_demo_data        # школа, класс, учитель T0001, ученик S0001
+python manage.py sync_weather            # необязательно: прогноз для виджета погоды и корректировки полива
 python manage.py runserver               # http://localhost:8000
 ```
 

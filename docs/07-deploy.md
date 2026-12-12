@@ -83,6 +83,7 @@ server {
     location /api/     { proxy_pass http://127.0.0.1:8000; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; }
     location /admin/   { proxy_pass http://127.0.0.1:8000; proxy_set_header Host $host; proxy_set_header X-Forwarded-Proto $scheme; }
     location /static/  { alias /srv/green-novo/backend/staticfiles/; }   # статика админки (collectstatic)
+    location /media/   { alias /srv/green-novo/backend/media/; expires 30d; }      # загруженные фото (MEDIA_ROOT)
     location /         { root /var/www/green-novo; try_files $uri /index.html; }  # SPA-роутинг
 }
 ```

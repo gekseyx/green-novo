@@ -88,6 +88,7 @@ export function App() {
                     <Route path="/schools/:id" element={<SchoolDetailPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/" element={<Navigate to="/plants" replace />} />
+                    <Route path="*" element={<Navigate to="/plants" replace />} />
                   </IonRouterOutlet>
 
                   <IonTabBar slot="bottom">

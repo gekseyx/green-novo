@@ -129,8 +129,26 @@ const fieldLabels: Record<string, string> = {
   file: "Фотография", taken_at: "Дата съёмки", has_children: "Дети на фотографии", consent: "Согласие",
 };
 
+const notFoundLabels: Record<string, string> = {
+  plant: "Растение с таким номером не найдено",
+  photo: "Фотография не найдена",
+  request: "Заявка не найдена",
+  species: "Вид растения не найден",
+  status: "Статус растения не найден",
+  phenophase: "Фенофаза не найдена",
+  project: "Проект не найден",
+};
+
+function humanizeErrorMessage(message: string): string {
+  const russian = /^Не нашлось\s+(.+?),\s*подходящих под запрос\.?$/.exec(message.trim());
+  const english = /^No\s+(.+?)\s+matches the given query\.?$/.exec(message.trim());
+  const model = (russian?.[1] ?? english?.[1])?.toLowerCase();
+  if (!model) return message;
+  return notFoundLabels[model] ?? "Запрашиваемые данные не найдены";
+}
+
 function errorText(value: unknown): string {
-  if (typeof value === "string") return value;
+  if (typeof value === "string") return humanizeErrorMessage(value);
   if (Array.isArray(value)) return value.map(errorText).join(" ");
   if (value && typeof value === "object") {
     return Object.entries(value).map(([key, detail]) => {

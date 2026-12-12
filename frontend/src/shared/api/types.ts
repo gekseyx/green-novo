@@ -126,7 +126,7 @@ export interface PlantWrite {
   use_weather_forecast: boolean;
 }
 
-export type PlantRequestType = "new_species" | "correction" | "replacement";
+export type PlantRequestType = "new_species" | "correction" | "replacement" | "watering_cancel";
 export type PlantRequestStatus = "pending" | "approved" | "rejected";
 
 export interface PlantRequest {
@@ -148,7 +148,7 @@ export interface PlantRequest {
 }
 
 export interface PlantRequestWrite {
-  type: "new_species" | "replacement";
+  type: "new_species" | "correction" | "replacement";
   plant?: number;
   proposed_species?: string;
   problem_description: string;
@@ -176,8 +176,17 @@ export interface PublicMapPlant {
   school: { name: string };
 }
 
+export interface PublicPlantPhoto {
+  id: number;
+  file: string;
+  thumbnail: string;
+  taken_at: string | null;
+  created_at: string;
+}
+
 export interface PublicPlantDetail extends PublicMapPlant {
   place_description: string;
+  photos: PublicPlantPhoto[];
 }
 
 export interface WateringSchedule {
