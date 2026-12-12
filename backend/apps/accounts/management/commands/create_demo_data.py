@@ -26,10 +26,22 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         admin, created = User.objects.get_or_create(
             username="A0001",
-            defaults={"role": User.Role.ADMIN},
+            defaults={
+                "role": User.Role.ADMIN,
+                "is_staff": True,
+                "is_superuser": True,
+            },
         )
         if created:
             admin.set_password(DEMO_PASSWORD)
+        admin_flags_updated = False
+        if not admin.is_staff:
+            admin.is_staff = True
+            admin_flags_updated = True
+        if not admin.is_superuser:
+            admin.is_superuser = True
+            admin_flags_updated = True
+        if created or admin_flags_updated:
             admin.save()
 
         teacher = User.objects.filter(username="T0001").first()

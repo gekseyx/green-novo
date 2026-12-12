@@ -174,6 +174,9 @@ class PlantViewSet(
 
     @transaction.atomic
     def update(self, request, *args, **kwargs):
+        plant = self.get_object()
+        if plant.publication_status == PublicationStatus.PUBLISHED:
+            self.require_moderator()
         return super().update(request, *args, **kwargs)
 
     def perform_update(self, serializer):

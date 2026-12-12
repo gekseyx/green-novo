@@ -13,7 +13,15 @@ from rest_framework.test import APITestCase
 from apps.accounts.models import ClassMembership, School, SchoolClass, SchoolMembership, User
 
 from .models import Photo, Project
-from .tests import approve, make_admin, make_plant, make_reference, make_student, make_teacher
+from .tests import (
+    approve,
+    expired_auth_headers,
+    make_admin,
+    make_plant,
+    make_reference,
+    make_student,
+    make_teacher,
+)
 
 
 @override_settings(
@@ -263,6 +271,15 @@ class PlantPhotosApiTests(APITestCase):
                         response = self.client.get(self._photo_url(photo) + query)
                         self.assertEqual(response.status_code, 200 if allowed else 404)
                         response.close()
+
+    def test_expired_jwt_does_not_break_public_photo_content(self):
+        """Публичное фото опубликованного растения отдаётся даже с просроченным JWT."""
+        photo = self._photo(plant=self.published)
+        response = self.client.get(
+            self._photo_url(photo), **expired_auth_headers(self.student),
+        )
+        self.assertEqual(response.status_code, 200)
+        response.close()
 
     def test_archived_and_project_only_photos_cannot_be_served(self):
         hidden = self._photo(plant=self.published, archived_at=timezone.now())

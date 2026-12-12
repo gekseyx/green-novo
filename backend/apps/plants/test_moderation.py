@@ -21,7 +21,7 @@ from apps.accounts.models import (
 from core.models import BaseModel
 
 from .models import HistoryEntry, Phenophase, Photo, Plant, PublicationStatus, Species
-from .tests import make_plant, make_reference
+from .tests import expired_auth_headers, make_plant, make_reference
 
 
 class PlantModerationApiTests(APITestCase):
@@ -289,6 +289,22 @@ class PlantModerationApiTests(APITestCase):
                     response = self.client.get(self._url(hidden), {"public": "1"})
                     self.assertEqual(response.status_code, http_status.HTTP_404_NOT_FOUND)
 
+    def test_expired_jwt_does_not_break_public_plant_reads(self):
+        """Просроченный access JWT не превращает публичные карточки в 401."""
+        headers = expired_auth_headers(self.teacher)
+        response = self.client.get(reverse("plants-list"), {"public": "1"}, **headers)
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK)
+        self.assertIn(self.published.pk, {item["id"] for item in response.data["results"]})
+
+        response = self.client.get(self._url(self.published), {"public": "1"}, **headers)
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK)
+        self.assertEqual(response.data["id"], self.published.pk)
+        self._assert_safe_public(response.data)
+
+        # На закрытых эндпоинтах просроченный токен по-прежнему не даёт доступ.
+        response = self.client.get(self._url(self.published, "history"), **headers)
+        self.assertEqual(response.status_code, http_status.HTTP_401_UNAUTHORIZED)
+
     def test_published_records_do_not_expand_authenticated_default_scope(self):
         """Публикация чужого растения не расширяет обычную школьную выдачу авторизованного."""
         for user in (self.teacher, self.student):
@@ -311,6 +327,41 @@ class PlantModerationApiTests(APITestCase):
         )
         response = self.client.get(self._url(self.foreign_published))
         self.assertEqual(response.status_code, http_status.HTTP_200_OK)
+
+    def test_published_plant_can_be_updated_only_by_moderator(self):
+        """Ученик правит draft/pending, а published — только учитель или администратор."""
+        published = make_plant(
+            self.school, self.healthy, publication_status=PublicationStatus.PUBLISHED,
+        )
+        draft = make_plant(self.school, self.healthy)
+        pending = make_plant(
+            self.school, self.healthy, publication_status=PublicationStatus.PENDING,
+        )
+
+        self._auth(self.student)
+        response = self.client.patch(
+            self._url(published), {"name": "Подмена публичной карточки"}, format="json",
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_403_FORBIDDEN)
+        published.refresh_from_db()
+        self.assertEqual(published.name, "Дуб у спортзала")
+
+        for plant in (draft, pending):
+            with self.subTest(student_status=plant.publication_status):
+                response = self.client.patch(
+                    self._url(plant), {"name": "Правка ученика"}, format="json",
+                )
+                self.assertEqual(response.status_code, http_status.HTTP_200_OK)
+                plant.refresh_from_db()
+                self.assertEqual(plant.name, "Правка ученика")
+
+        self._auth(self.teacher)
+        response = self.client.patch(
+            self._url(published), {"name": "Модераторская правка"}, format="json",
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK)
+        published.refresh_from_db()
+        self.assertEqual(published.name, "Модераторская правка")
 
     def test_foreign_actions_and_public_flag_cannot_bypass_school_scope(self):
         """Чужие карточки, включая опубликованные, нельзя менять через public=1 или действия."""

@@ -1,10 +1,17 @@
 """Настройки продакшена/стенда (gunicorn + config.wsgi)."""
+from django.core.exceptions import ImproperlyConfigured
+
 from .base import *  # noqa: F403
 
 DEBUG = False
 
-# Секрет обязателен в продакшене.
-SECRET_KEY = env("DJANGO_SECRET_KEY")  # noqa: F405 — упадёт, если не задан
+# Секрет обязателен в продакшене: base.py задаёт development-default,
+# поэтому здесь проверяем не только отсутствие переменной, но и само dev-значение.
+SECRET_KEY = env("DJANGO_SECRET_KEY")  # noqa: F405
+if not SECRET_KEY or SECRET_KEY == "dev-insecure-change-me":
+    raise ImproperlyConfigured(
+        "DJANGO_SECRET_KEY обязателен в продакшене и не должен использовать dev-значение."
+    )
 
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 

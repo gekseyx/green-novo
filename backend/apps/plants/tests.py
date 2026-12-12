@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
 from django.test import TestCase
@@ -5,6 +7,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status as http_status
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.accounts.models import (
     ClassMembership,
@@ -48,6 +51,13 @@ def make_student(code, school_class=None):
     if school_class is not None:
         ClassMembership.objects.create(student=profile, school_class=school_class)
     return user
+
+
+def expired_auth_headers(user):
+    """Authorization-заголовок с реально просроченным access JWT."""
+    token = AccessToken.for_user(user)
+    token.set_exp(lifetime=timedelta(seconds=-1))
+    return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
 
 
 def make_reference():
