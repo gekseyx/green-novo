@@ -163,7 +163,7 @@ export function PhotoGallery({ plant }: { plant: Plant }) {
   const selected = photos.find((photo) => photo.id === selectedId);
 
   return (
-    <section className="ion-padding" aria-label="Фотографии растения">
+    <section className="py-2" aria-label="Фотографии растения">
       <h2>Фотографии ({photos.length}/{PHOTO_LIMIT})</h2>
       {photos.length === 0 && <p><IonNote>Фотографий пока нет.</IonNote></p>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 16 }}>

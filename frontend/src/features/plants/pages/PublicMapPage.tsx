@@ -130,8 +130,8 @@ export function PublicMapPage() {
         <IonButtons slot="end"><IonButton routerLink="/plants">В кабинет</IonButton></IonButtons>
       </IonToolbar>
     </IonHeader>
-    <IonContent>
-      <div className="public-map-page ion-padding">
+    <IonContent className="ion-padding">
+      <div className="public-map-page">
         <h1>Растения Новороссийска</h1>
         <p>Открытая карта растений школ. Нажмите на метку, чтобы узнать больше. Вход не нужен.</p>
         {query.isPending && <div role="status"><IonSpinner name="crescent" /> Загрузка карты…</div>}

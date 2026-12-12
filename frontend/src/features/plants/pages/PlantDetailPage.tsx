@@ -12,7 +12,7 @@ import type { PlantHistoryEntry } from "../../../shared/api/types";
 import { useAuthStore } from "../../../shared/stores/auth";
 import { actOnPlant, fetchPlant, fetchPlantHistory, type PlantAction } from "../api";
 import { PhotoGallery } from "../PhotoGallery";
-import { formatDate, PlantError, publicationLabels, roleLabels, StatusBadge } from "../presentation";
+import { formatDate, formatDateOnly, PlantError, publicationLabels, roleLabels, StatusBadge } from "../presentation";
 import { ReplacementRequestAction } from "../ReplacementRequestAction";
 
 const historyLabels: Record<string, string> = {
@@ -56,12 +56,12 @@ export function PlantDetailPage() {
     networkMode: "always",
     queryKey: ["plants", user?.id, "history", id, historyPage, staff],
     queryFn: ({ signal }) => fetchPlantHistory(Number(id), staff, historyPage, signal),
-    enabled: !!plant.data && !plant.isError,
+    enabled: !!plant.data && !plant.isError && plant.data.publication_status === "published",
   });
   useIonViewWillEnter(() => {
     if (user) {
       void plant.refetch();
-      if (plant.data && !plant.isError) void history.refetch();
+      if (plant.data && !plant.isError && plant.data.publication_status === "published") void history.refetch();
     }
   }, [user, plant.refetch, plant.data, plant.isError, history.refetch]);
   const mutation = useMutation({
@@ -82,13 +82,14 @@ export function PlantDetailPage() {
   });
   const data = plant.data;
   const transientError = isAxiosError(plant.error) && (!plant.error.response || plant.error.response.status >= 500);
+  const moderationComplete = data?.publication_status === "published";
   const fields: [string, string][] = data ? [
     ["Школа", data.school.name], ["Проект", data.project?.name ?? "Не указан"],
     ["Вид", data.species?.name ?? "Вид не подтверждён"], ["Латинское название", data.species?.latin_name || "Не указано"],
     ["Фенофаза", data.phenophase?.name ?? "Не указана"], ["Ответственный", data.responsible_user?.name ?? (data.responsible_user ? "Назначен" : "Не назначен")],
     ["Описание места", data.place_description], ["Координаты", `${data.latitude}, ${data.longitude}`],
-    ["Дата посадки", formatDate(data.planting_date)], ["Последний полив (из журнала)", formatDate(data.last_watering_at)],
-    ["Последнее кронирование", formatDate(data.last_pruning_at)], ["Последнее удобрение (из дневника)", formatDate(data.last_fertilizing_at)],
+    ["Дата посадки", formatDateOnly(data.planting_date)], ["Последний полив (из журнала)", formatDate(data.last_watering_at)],
+    ["Последнее кронирование", formatDateOnly(data.last_pruning_at)], ["Последнее удобрение (из дневника)", formatDate(data.last_fertilizing_at)],
     ["Тип почвы", data.soil_type || "Не указан"], ["Целевая влажность", data.soil_moisture_target_percent === null ? "Не указана" : `${data.soil_moisture_target_percent}%`],
     ["Учитывать прогноз погоды", data.use_weather_forecast ? "Да" : "Нет"],
     ["Создано", formatDate(data.created_at)], ["Обновлено", formatDate(data.updated_at)],
@@ -101,18 +102,18 @@ export function PlantDetailPage() {
         <IonButtons slot="start"><IonBackButton defaultHref="/plants" /></IonButtons>
         <IonTitle>Паспорт растения</IonTitle>
       </IonToolbar></IonHeader>
-      <IonContent>
-        {plant.isPending && <div className="ion-padding"><IonSpinner aria-label="Загрузка паспорта" /></div>}
+      <IonContent className="ion-padding">
+        {plant.isPending && <div><IonSpinner aria-label="Загрузка паспорта" /></div>}
         {plant.isError && <PlantError error={plant.error} retry={() => void plant.refetch()} />}
         {data && (!plant.isError || transientError) && <>
-          <div className="ion-padding">
+          <div>
             <h1>{data.name}</h1><IonNote>Карточка №{data.id}</IonNote>
             <p><StatusBadge status={data.status} /> <IonBadge color="medium">{publicationLabels[data.publication_status]}</IonBadge>{data.archived_at && <> <IonBadge color="medium">В архиве</IonBadge></>}</p>
           </div>
           <IonList inset>{fields.map(([label, value]) => <IonItem key={label}><IonLabel className="ion-text-wrap"><p>{label}</p><h2>{value}</h2></IonLabel></IonItem>)}</IonList>
           <PhotoGallery key={`${user?.id}:${data.id}`} plant={data} />
-          <div className="ion-padding">
-            {!data.archived_at && <ReplacementRequestAction key={`${user?.id}:${data.id}`} plantId={data.id} />}
+          <div className="flex flex-col gap-2 py-2">
+            {!data.archived_at && moderationComplete && <ReplacementRequestAction key={`${user?.id}:${data.id}`} plantId={data.id} />}
             {!data.archived_at && <IonButton fill="outline" routerLink={`/plants/${data.id}/edit`} disabled={mutation.isPending}>Редактировать</IonButton>}
             {!data.archived_at && data.publication_status === "draft" && <IonButton expand="block" disabled={mutation.isPending} onClick={() => mutation.mutate("submit")}>Отправить на модерацию</IonButton>}
             {!data.archived_at && staff && data.publication_status === "pending" && <>
@@ -130,7 +131,7 @@ export function PlantDetailPage() {
             {staff && <IonButton expand="block" fill="outline" color="medium" disabled={mutation.isPending} onClick={() => changeArchive(data.archived_at ? "restore" : "archive")}>{data.archived_at ? "Восстановить" : "Архивировать"}</IonButton>}
             {mutation.isError && <PlantError error={mutation.error} />}
           </div>
-          <IonList inset>
+          {moderationComplete && <IonList inset>
             <IonListHeader><IonLabel>История изменений</IonLabel></IonListHeader>
             {history.isPending && <IonItem><IonSpinner aria-label="Загрузка истории" /></IonItem>}
             {history.isError && <PlantError error={history.error} retry={() => void history.refetch()} />}
@@ -141,8 +142,8 @@ export function PlantDetailPage() {
               </IonLabel>
             </IonItem>)}
             {!history.isError && history.data?.count === 0 && <IonItem><IonLabel>Изменений пока нет.</IonLabel></IonItem>}
-          </IonList>
-          {!!history.data?.count && <div className="ion-padding">
+          </IonList>}
+          {moderationComplete && !!history.data?.count && <div className="flex items-center gap-2 py-2">
             <IonButton fill="outline" disabled={historyPage === 1 || history.isFetching} onClick={() => setHistoryPage(historyPage - 1)}>Предыдущие</IonButton>
             <IonNote>Страница {historyPage}</IonNote>
             <IonButton fill="outline" disabled={!history.data.next || history.isFetching} onClick={() => setHistoryPage(historyPage + 1)}>Следующие</IonButton>

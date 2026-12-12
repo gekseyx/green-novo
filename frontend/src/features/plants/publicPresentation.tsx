@@ -13,7 +13,7 @@ export function PublicPlantStatus({ status }: { status: PublicMapPlant["status"]
 
 export function PublicPlantError({ error, retry }: { error: unknown; retry: () => void }) {
   const notFound = isAxiosError(error) && error.response?.status === 404;
-  return <div role="alert" className="ion-padding">
+  return <div role="alert" className="py-2">
     <p>{notFound ? "Растение не найдено или недоступно для публикации."
       : "Не удалось загрузить данные. Проверьте подключение и попробуйте ещё раз."}</p>
     {!notFound && <IonButton fill="outline" onClick={retry}>Повторить</IonButton>}

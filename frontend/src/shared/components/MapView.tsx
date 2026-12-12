@@ -90,9 +90,6 @@ export function MapView({ center, geolocate = true, zoom = 13, className, onRead
       if ((event as { sourceId?: string }).sourceId === "osm") onTileErrorRef.current?.();
     });
     map.on("load", () => {
-      const { lat, lng } = map.getCenter();
-      console.log(`широта: ${lat}`);
-      console.log(`долгота: ${lng}`);
       onReadyRef.current?.(map);
       if (center || !geolocate || !("geolocation" in navigator)) return;
       navigator.geolocation.getCurrentPosition(

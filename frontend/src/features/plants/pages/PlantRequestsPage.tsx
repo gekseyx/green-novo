@@ -95,8 +95,8 @@ export function PlantRequestsPage() {
   const canCreate = user?.role === "teacher" ? user.profile.schools.length > 0 : user?.role === "student" && user.profile.classes.length > 0;
   return <IonPage>
     <IonHeader><IonToolbar color="primary"><IonTitle>Заявки</IonTitle></IonToolbar></IonHeader>
-    <IonContent><div className="mx-auto max-w-2xl">
-      <div className="ion-padding">
+    <IonContent className="ion-padding"><div className="mx-auto max-w-2xl">
+      <div>
         <IonButton fill="clear" routerLink="/plants" routerDirection="back">К растениям</IonButton>
         {canCreate && <IonButton fill="outline" routerLink="/plants/requests/new?type=new_species">Запросить новый вид</IonButton>}
         {curator && user?.role !== "admin" && <IonSegment value={scope} onIonChange={(event) => { setScope(event.detail.value === "school" ? "school" : "mine"); setLimit(20); }}>
@@ -113,7 +113,7 @@ export function PlantRequestsPage() {
       </div>
       {requests.isPending && <IonSpinner aria-label="Загрузка заявок" />}
       {requests.isError && <PlantError error={requests.error} retry={() => void requests.refetch()} />}
-      {!requests.isError && requests.data?.length === 0 && <p className="ion-padding">Заявок пока нет.</p>}
+      {!requests.isError && requests.data?.length === 0 && <p>Заявок пока нет.</p>}
       {!requests.isError && requests.data?.slice(0, limit).map((item) => <RequestCard key={`${user?.id}:${item.id}`} item={item} />)}
       {!requests.isError && (requests.data?.length ?? 0) > limit && <IonButton expand="block" fill="outline" onClick={() => setLimit(limit + 20)}>Показать ещё</IonButton>}
     </div></IonContent>

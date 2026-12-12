@@ -107,13 +107,13 @@ export function TeacherDetailPage() {
           <IonTitle>Учитель</IonTitle>
         </IonToolbar>
       </IonHeader>
-      <IonContent>
+      <IonContent className="ion-padding">
         {isPending && (
-          <div className="ion-padding">
+          <div>
             <IonSpinner name="crescent" />
           </div>
         )}
-        {isError && <IonNote className="ion-padding">Не удалось загрузить карточку</IonNote>}
+        {isError && <IonNote className="block">Не удалось загрузить карточку</IonNote>}
         {teacher && (
           <>
             <IonList inset>
@@ -162,7 +162,7 @@ export function TeacherDetailPage() {
             </IonList>
 
             {teacher.can_moderate && teacher.moderation_status !== "approved" && (
-              <div className="ion-padding">
+              <div className="flex flex-col gap-2 py-2">
                 <IonButton
                   expand="block"
                   disabled={decisionMutation.isPending}

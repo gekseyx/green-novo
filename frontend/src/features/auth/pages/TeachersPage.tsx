@@ -79,13 +79,13 @@ export function TeachersPage() {
           <SectionTitle title="Преподаватели" />
         </IonToolbar>
       </IonHeader>
-      <IonContent>
+      <IonContent className="ion-padding">
         {isPending && (
-          <div className="ion-padding">
+          <div>
             <IonSpinner name="crescent" />
           </div>
         )}
-        {isError && <IonNote className="ion-padding">Не удалось загрузить список</IonNote>}
+        {isError && <IonNote className="block">Не удалось загрузить список</IonNote>}
         {teachers && (
           <>
             <IonSearchbar

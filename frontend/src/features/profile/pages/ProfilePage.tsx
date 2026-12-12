@@ -41,7 +41,7 @@ export function ProfilePage() {
           <SectionTitle title="Профиль" />
         </IonToolbar>
       </IonHeader>
-      <IonContent>
+      <IonContent className="ion-padding">
         {user && (
           <>
             <IonList inset>
@@ -76,12 +76,10 @@ export function ProfilePage() {
               ))}
             </IonList>
 
-            <div className="ion-padding">
-              <IonButton expand="block" color="danger" onClick={askLogout}>
-                <IonIcon aria-hidden="true" icon={logOutOutline} slot="start" />
-                Выйти из системы
-              </IonButton>
-            </div>
+            <IonButton expand="block" color="danger" onClick={askLogout}>
+              <IonIcon aria-hidden="true" icon={logOutOutline} slot="start" />
+              Выйти из системы
+            </IonButton>
           </>
         )}
       </IonContent>
