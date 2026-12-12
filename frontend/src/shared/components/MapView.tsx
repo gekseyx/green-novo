@@ -4,8 +4,10 @@ import "maplibre-gl/dist/maplibre-gl.css";
 
 // Vite не разрешает динамический new URL воркера внутри node_modules, поэтому
 // путь задаём явно: копия воркера попадает в public/ через postinstall-скрипт
-// (scripts/copy-maplibre-worker.mjs) и раздаётся как статика.
-setWorkerUrl(`${import.meta.env.BASE_URL}maplibre-gl-worker.mjs`);
+// (scripts/copy-maplibre-worker.mjs) и раздаётся как статика. Имя .js (не
+// .mjs): nginx отдаёт .mjs как application/octet-stream, и браузеры блокируют
+// такой worker.
+setWorkerUrl(`${import.meta.env.BASE_URL}maplibre-gl-worker.js`);
 
 // Фолбэк стартовой позиции, если MAP_START_POSITION не задан или невалиден.
 const DEFAULT_START_POSITION: [number, number] = [44.723771, 37.768813];
@@ -27,6 +29,8 @@ function parseStartPosition(raw: string | undefined): [number, number] | null {
 interface MapViewProps {
   /** Фиксированный центр [широта, долгота]; без него — фолбэк из .env, затем местоположение пользователя. */
   center?: [number, number];
+  /** Запрашивать местоположение после загрузки и перелетать к нему (по умолчанию true). */
+  geolocate?: boolean;
   zoom?: number;
   className?: string;
   /** Вызывается один раз после загрузки стиля — можно добавлять source/layer. */
@@ -52,7 +56,7 @@ function makeOsmStyle(): StyleSpecification {
   };
 }
 
-export function MapView({ center, zoom = 13, className, onReady, onTileError }: MapViewProps) {
+export function MapView({ center, geolocate = true, zoom = 13, className, onReady, onTileError }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const onReadyRef = useRef(onReady);
   const onTileErrorRef = useRef(onTileError);
@@ -90,7 +94,7 @@ export function MapView({ center, zoom = 13, className, onReady, onTileError }: 
       console.log(`широта: ${lat}`);
       console.log(`долгота: ${lng}`);
       onReadyRef.current?.(map);
-      if (center || !("geolocation" in navigator)) return;
+      if (center || !geolocate || !("geolocation" in navigator)) return;
       navigator.geolocation.getCurrentPosition(
         (position) => {
           // Геолокация требует HTTPS; отказ/таймаут оставляют фолбэк.
