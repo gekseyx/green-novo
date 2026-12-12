@@ -12,7 +12,7 @@ import {
 import { IonReactRouter } from "@ionic/react-router";
 import { bookOutline, leafOutline, peopleOutline, personOutline, schoolOutline, waterOutline } from "ionicons/icons";
 import { useEffect, useState } from "react";
-import { Navigate, Route } from "react-router-dom";
+import { matchPath, Navigate, Route, useLocation } from "react-router-dom";
 
 import { LoginPage } from "../features/auth/pages/LoginPage";
 import { SchoolDetailPage } from "../features/auth/pages/SchoolDetailPage";
@@ -40,6 +40,32 @@ import { ProtectedRoute } from "./ProtectedRoute";
 // Material (md) — стиль компонентов по умолчанию (docs/06-brandbook.md п. 7):
 // без конфига Ionic сам выбирает режим по платформе (на iPhone — iOS-стиль).
 setupIonicReact({ mode: "md" });
+
+// Маршруты верхнего уровня вне кабинета (IonTabs). Держать синхронно со списком
+// Route перед catchall "*" ниже: IonRouterOutlet не размонтирует покинутые
+// страницы, а держит их в стеке для жеста «назад». Поэтому у авторизованного
+// пользователя, пришедшего из кабинета, IonTabs продолжает рендериться в фоне
+// вместе с публичной страницей — и catchall табов без этого списка перехватывал
+// бы /map и прочие внешние пути, отбрасывая пользователя на /plants. Публичная
+// страница размонтировалась на полпути, а браузер отменял её in-flight запросы
+// (в Firefox — NS_BINDING_ABORTED у GET /api/v1/plants/map/).
+const nonTabRoutePatterns = [
+  "/map",
+  "/public/plants/:id",
+  "/login",
+  "/register/teacher",
+  "/register/student/:inviteUuid",
+];
+
+/**
+ * Запасной маршрут кабинета: неизвестный внутренний путь → /plants.
+ * Внешние (публичные) пути не перехватываем — см. комментарий выше.
+ */
+function TabsCatchallRedirect() {
+  const { pathname } = useLocation();
+  if (nonTabRoutePatterns.some((pattern) => matchPath(pattern, pathname))) return null;
+  return <Navigate to="/plants" replace />;
+}
 
 export function App() {
   const [wateringTabPress, setWateringTabPress] = useState(0);
@@ -89,7 +115,7 @@ export function App() {
                     <Route path="/schools/:id" element={<SchoolDetailPage />} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/" element={<Navigate to="/plants" replace />} />
-                    <Route path="*" element={<Navigate to="/plants" replace />} />
+                    <Route path="*" element={<TabsCatchallRedirect />} />
                   </IonRouterOutlet>
 
                   <IonTabBar slot="bottom">
