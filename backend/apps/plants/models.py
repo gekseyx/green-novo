@@ -381,6 +381,22 @@ class Request(BaseModel):
         verbose_name="Новое растение",
     )
     proposed_species = models.CharField("Предложенный вид", max_length=200, blank=True)
+    group_and_form = models.CharField(
+        "Группа и форма предложенного вида", max_length=200, blank=True,
+    )
+    watering_interval_days = models.PositiveIntegerField(
+        "Интервал полива, дней",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+    )
+    watering_norm_ml = models.PositiveIntegerField(
+        "Норма полива, мл",
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1)],
+        help_text="Объём воды на один полив",
+    )
     photo_file = models.ImageField("Файл фото", upload_to="plants/requests/", blank=True)
     problem_description = models.TextField("Описание проблемы")
     author = models.ForeignKey(
@@ -401,6 +417,9 @@ class Request(BaseModel):
         "Статус", max_length=20, choices=Status.choices, default=Status.PENDING
     )
     resolved_at = models.DateTimeField("Дата решения", null=True, blank=True)
+    decision_reason = models.CharField(
+        "Причина решения", max_length=500, blank=True, default="",
+    )
 
     class Meta:
         ordering = ["-created_at"]

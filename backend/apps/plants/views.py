@@ -10,6 +10,7 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, PermissionDenied, ValidationError
+from rest_framework.filters import SearchFilter
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -36,11 +37,17 @@ from .serializers import (
     PublicMapPlantSerializer,
     PublicPlantSerializer,
     RequestApprovalSerializer,
+    RequestRejectionSerializer,
     RequestSerializer,
     SpeciesSerializer,
     StatusSerializer,
 )
-from .services import active_photos, plant_history_values, record_plant_changes
+from .services import (
+    active_photos,
+    plant_history_values,
+    record_plant_changes,
+    watering_defaults_for_species,
+)
 
 
 def user_school_ids(user) -> list[int]:
@@ -81,6 +88,8 @@ class PlantViewSet(
 ):
     serializer_class = PlantSerializer
     permission_classes = [IsAuthenticated]
+    filter_backends = [SearchFilter]
+    search_fields = ["name", "species__name", "species__latin_name"]
 
     def is_public_view(self):
         return self.action in ("list", "retrieve") and (
@@ -493,17 +502,26 @@ class RequestViewSet(
                 "Решение принимает ответственный учитель школы или администратор."
             )
 
-    def finish_decision(self, item, target, plant):
+    def finish_decision(self, item, target, plant, reason=""):
         item.status = target
         item.curator = self.request.user
         item.resolved_at = timezone.now()
-        item.save(update_fields=["status", "curator", "resolved_at", "new_plant", "updated_at"])
+        item.decision_reason = reason.strip()
+        item.save(update_fields=[
+            "status", "curator", "resolved_at", "decision_reason", "new_plant", "updated_at",
+        ])
         if plant is not None:
             HistoryEntry.objects.create(
                 object_type=HistoryEntry.ObjectType.PLANT, object_id=plant.pk,
                 field="request_status", old_value=Request.Status.PENDING, new_value=target,
                 user=self.request.user,
             )
+            if item.decision_reason:
+                HistoryEntry.objects.create(
+                    object_type=HistoryEntry.ObjectType.PLANT, object_id=plant.pk,
+                    field="request_decision_reason", old_value="",
+                    new_value=item.decision_reason, user=self.request.user,
+                )
 
     def pending_item(self):
         item = self.get_object()
@@ -563,27 +581,44 @@ class RequestViewSet(
                 name = item.proposed_species.strip()
                 if not name:
                     raise ValidationError({"species_id": "Выберите вид или укажите его в заявке."})
+                defaults = {
+                    "name": name,
+                    "group_and_form": item.group_and_form.strip(),
+                    **watering_defaults_for_species(
+                        item.group_and_form,
+                        interval_days=item.watering_interval_days,
+                        norm_ml=item.watering_norm_ml,
+                    ),
+                }
                 species, _ = Species.objects.select_for_update().get_or_create(
-                    name_key=name.casefold(), archived_at__isnull=True, defaults={"name": name},
+                    name_key=name.casefold(), archived_at__isnull=True, defaults=defaults,
                 )
             if plant is not None:
                 plant.species = species
                 plant.save(update_fields=["species", "updated_at"])
         if plant is not None:
             record_plant_changes(plant, before, request.user)
-        self.finish_decision(item, Request.Status.APPROVED, plant)
+        self.finish_decision(
+            item, Request.Status.APPROVED, plant,
+            reason=serializer.validated_data.get("reason", ""),
+        )
         return Response(self.get_serializer(item).data)
 
-    @extend_schema(request=None, responses=RequestSerializer)
+    @extend_schema(request=RequestRejectionSerializer, responses=RequestSerializer)
     @action(detail=True, methods=["post"])
     @transaction.atomic
     def reject(self, request, pk=None):
         item = self.pending_item()
+        serializer = RequestRejectionSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
         plant = (
             Plant.objects.select_for_update().get(pk=item.plant_id)
             if item.plant_id is not None else None
         )
-        self.finish_decision(item, Request.Status.REJECTED, plant)
+        self.finish_decision(
+            item, Request.Status.REJECTED, plant,
+            reason=serializer.validated_data["reason"],
+        )
         return Response(self.get_serializer(item).data)
 
 
@@ -593,6 +628,8 @@ class SpeciesViewSet(viewsets.ReadOnlyModelViewSet):
     serializer_class = SpeciesSerializer
     permission_classes = [IsAuthenticated]
     queryset = Species.objects.filter(archived_at__isnull=True)
+    filter_backends = [SearchFilter]
+    search_fields = ["name", "latin_name"]
 
 
 class StatusViewSet(viewsets.ReadOnlyModelViewSet):

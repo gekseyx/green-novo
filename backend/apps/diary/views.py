@@ -96,7 +96,7 @@ class DiaryPhotoUploadView(APIView):
     def post(self, request, *args, **kwargs):
         file_obj = request.FILES.get('file')
         if not file_obj:
-            return Response({"error": "Файл не передан"}, status=status.HTTP_400_BAD_REQUEST)
+            return Response({"detail": "Файл не передан"}, status=status.HTTP_400_BAD_REQUEST)
 
         # Генерируем уникальное имя файла, чтобы избежать коллизий
         ext = os.path.splitext(file_obj.name)[1]

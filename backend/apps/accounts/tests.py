@@ -552,6 +552,8 @@ class TeacherModerationApiTests(APITestCase):
             reverse("teacher_reject", args=[self.candidate.pk]), {}, **self._auth(self.admin)
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIsInstance(response.data["detail"], str)
+        self.assertIn("уже утверждена", response.data["detail"])
 
     def test_teacher_detail_card(self):
         response = self.client.get(

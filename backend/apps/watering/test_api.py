@@ -214,6 +214,8 @@ class WateringApiTests(APITestCase):
         next_date = schedule.next_watering_date
         second = self.client.post(self.water_url(plant), {}, format="json")
         self.assertEqual(second.status_code, 400, second.data)
+        self.assertIsInstance(second.data["detail"], str)
+        self.assertEqual(second.data["detail"], "Это растение полили недавно.")
         schedule.refresh_from_db()
         plant.refresh_from_db()
         self.assertEqual(schedule.last_watered_at, last_watered)
@@ -313,6 +315,13 @@ class WateringApiTests(APITestCase):
             self.assertFalse(WateringSchedule.objects.filter(plant=plant).exists())
         response = self.client.post(self.water_url(unassigned), {}, format="json")
         self.assertEqual(response.status_code, 201, response.data)
+
+    def test_invalid_log_plant_query_error_uses_drf_list_shape(self):
+        self.client.force_authenticate(self.student)
+        response = self.client.get("/api/v1/watering/logs/", {"plant": "abc"})
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertIsInstance(response.data["plant"], list)
+        self.assertEqual(response.data["plant"], ["Укажите корректный идентификатор растения."])
 
     def test_log_filter_hides_other_schools_and_archived_schedules(self):
         own = self.make_plant()

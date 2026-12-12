@@ -45,6 +45,11 @@ class DiaryApiTests(APITestCase):
         response = self.client.get(reverse("diary-entries-list"))
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
+    def test_photo_upload_without_file_uses_standard_detail_error(self):
+        response = self.client.post(reverse("photo-upload"), {}, format="multipart")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data, {"detail": "Файл не передан"})
+
     def test_create_and_list_entries(self):
         # Отправляем запрос с новыми обязательными полями
         response = self.client.post(

@@ -1,4 +1,5 @@
 import json
+from datetime import time
 from importlib import import_module
 from io import BytesIO
 from types import SimpleNamespace
@@ -106,6 +107,8 @@ class PlantRequestsApiTests(APITestCase):
         return Request.objects.create(**data)
 
     def _decide(self, request, action="approve", expected=200, **payload):
+        if action == "reject" and "reason" not in payload:
+            payload["reason"] = "Причина отклонения"
         started = timezone.now()
         decisions = HistoryEntry.objects.filter(field="request_status")
         count = decisions.count()
@@ -169,8 +172,10 @@ class PlantRequestsApiTests(APITestCase):
                 self.assertEqual(row["author_role"], user.role)
                 self.assertEqual(set(row), {
                     "id", "type", "school", "plant", "new_plant", "proposed_species",
+                    "group_and_form", "watering_interval_days", "watering_norm_ml",
                     "photo_file", "problem_description", "author_role", "curator_role",
-                    "status", "resolved_at", "created_at", "updated_at", "archived_at",
+                    "status", "resolved_at", "decision_reason", "created_at", "updated_at",
+                    "archived_at",
                 })
 
     def test_mine_absent_or_zero_preserves_schoolwide_scope(self):
@@ -240,7 +245,7 @@ class PlantRequestsApiTests(APITestCase):
             with self.subTest(mine=value):
                 response = self.client.get(self._url(), {"mine": value})
                 self.assertEqual(response.status_code, 400, response.data)
-                self.assertEqual(str(response.data["mine"]), "Допустимые значения: 0 или 1.")
+                self.assertEqual(response.data["mine"], ["Допустимые значения: 0 или 1."])
 
     def test_mine_does_not_affect_detail_or_decisions(self):
         self._auth(self.curator)
@@ -251,7 +256,8 @@ class PlantRequestsApiTests(APITestCase):
                     response = self.client.get(self._url(item), {"mine": mine})
                     self.assertEqual(response.status_code, 200, response.data)
                     self.assertEqual(response.data["id"], item.pk)
-                    response = self._post(self._url(item, action) + f"?mine={mine}", {})
+                    payload = {"reason": "Не подходит"} if action == "reject" else {}
+                    response = self._post(self._url(item, action) + f"?mine={mine}", payload)
                     item.refresh_from_db()
                     expected = "approved" if action == "approve" else "rejected"
                     self.assertEqual(item.status, expected)
@@ -327,6 +333,8 @@ class PlantRequestsApiTests(APITestCase):
             {"type": "unknown"}, {"proposed_species": " \t "}, {"proposed_species": None},
             {"problem_description": ""}, {"problem_description": None},
             {"type": "correction"}, {"type": "replacement", "plant": None},
+            {"watering_interval_days": 0}, {"watering_interval_days": -1},
+            {"watering_norm_ml": 0}, {"watering_norm_ml": -1},
             {"new_plant": self.new_plant.pk},
             {"type": "correction", "plant": self.plant.pk, "new_plant": self.new_plant.pk},
             {"type": "replacement", "plant": self.plant.pk, "new_plant": self.plant.pk},
@@ -502,6 +510,163 @@ class PlantRequestsApiTests(APITestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertIn(species.pk, {row["id"] for row in response.data["results"]})
 
+    def test_new_species_approval_creates_species_with_transferable_watering_norm(self):
+        """Нормы из заявки доходят до Species, и растение сразу принимается модулем полива."""
+        plant = make_plant(self.school, self.healthy)
+        self._auth(self.student)
+        response = self._create(
+            type="new_species", plant=plant.pk, proposed_species="Липа мелколистная",
+            group_and_form="Дерево, лиственное",
+            watering_interval_days=9, watering_norm_ml=11000,
+        )
+        self.assertEqual(response.data["group_and_form"], "Дерево, лиственное")
+        self.assertEqual(response.data["watering_interval_days"], 9)
+        self.assertEqual(response.data["watering_norm_ml"], 11000)
+        item = Request.objects.get(pk=response.data["id"])
+
+        self._auth(self.curator)
+        decision = self._decide(item, reason="Вид подтверждён")
+        self.assertEqual(decision.data["decision_reason"], "Вид подтверждён")
+        species = Species.objects.get(name="Липа мелколистная")
+        self.assertEqual(species.group_and_form, "Дерево, лиственное")
+        self.assertEqual(species.watering_interval_days, 9)
+        self.assertEqual(species.watering_norm_ml, 11000)
+        self.assertEqual(species.watering_time, time(7, 0))
+        plant.refresh_from_db()
+        self.assertEqual(plant.species_id, species.pk)
+
+        watering = self.client.post(
+            f"/api/v1/watering/plants/{plant.pk}/assign-schedule/", {}, format="json",
+        )
+        self.assertEqual(watering.status_code, 201, watering.data)
+        self.assertEqual(watering.data["interval_days"], 9)
+        self.assertEqual(watering.data["water_amount_ml"], 11000)
+
+    def test_new_species_approval_fills_seed_aligned_watering_defaults(self):
+        """Без явной нормы вид получает консервативную норму из диапазонов seed."""
+        cases = (
+            ("Кустарник", 7, 4000),
+            ("Дерево, лиственное", 10, 12000),
+            ("Дерево, хвойное", 14, 10000),
+            ("", 10, 12000),
+        )
+        items = []
+        self._auth(self.student)
+        for index, (group, _interval, _norm) in enumerate(cases):
+            response = self._create(
+                proposed_species=f"Вид без нормы {index}", group_and_form=group,
+            )
+            items.append((Request.objects.get(pk=response.data["id"]), group))
+
+        self._auth(self.curator)
+        for (item, group), (_expected_group, interval, norm) in zip(items, cases, strict=True):
+            with self.subTest(group=group):
+                self._decide(item)
+                species = Species.objects.get(name=item.proposed_species)
+                self.assertEqual(species.group_and_form, group)
+                self.assertEqual(species.watering_interval_days, interval)
+                self.assertEqual(species.watering_norm_ml, norm)
+                self.assertEqual(species.watering_time, time(7, 0))
+
+    def test_new_species_partial_watering_data_is_completed_from_group_default(self):
+        """Частично заполненная заявка не теряет явное значение и дополняется по группе."""
+        self._auth(self.student)
+        response = self._create(
+            proposed_species="Кустарник с частичной нормой", group_and_form="Кустарник",
+            watering_norm_ml=5000,
+        )
+        item = Request.objects.get(pk=response.data["id"])
+        self._auth(self.curator)
+        self._decide(item)
+        species = Species.objects.get(name="Кустарник с частичной нормой")
+        self.assertEqual(species.watering_interval_days, 7)
+        self.assertEqual(species.watering_norm_ml, 5000)
+
+    def test_existing_species_is_reused_without_overwriting_reference_watering_norms(self):
+        """Совпадение имени не должно затирать уже проверенную норму справочника."""
+        target = make_plant(self.school, self.healthy)
+        self._auth(self.student)
+        response = self._create(
+            plant=target.pk, proposed_species="  дуб ПУШИСТЫЙ  ", group_and_form="Кустарник",
+            watering_interval_days=3, watering_norm_ml=500,
+        )
+        item = Request.objects.get(pk=response.data["id"])
+        species_count = Species.objects.count()
+
+        self._auth(self.curator)
+        self._decide(item)
+        self.assertEqual(Species.objects.count(), species_count)
+        self.species.refresh_from_db()
+        self.assertEqual(self.species.watering_interval_days, 14)
+        self.assertEqual(self.species.watering_norm_ml, 12000)
+        self.assertEqual(self.species.group_and_form, "")
+        target.refresh_from_db()
+        self.assertEqual(target.species_id, self.species.pk)
+
+    def test_reject_requires_and_stores_decision_reason_in_request_and_history(self):
+        """Отклонение без причины запрещено; непустая причина сохраняется для отчётности."""
+        self._auth(self.curator)
+        item = self._request()
+        for payload in ({}, {"reason": ""}, {"reason": " \t "}):
+            with self.subTest(payload=payload):
+                response = self._post(self._url(item, "reject"), payload, 400)
+                self.assertIn("reason", response.data)
+                item.refresh_from_db()
+                self.assertEqual(item.status, Request.Status.PENDING)
+                self.assertEqual(item.decision_reason, "")
+
+        response = self._decide(item, "reject", reason="  Недостаточно данных  ")
+        item.refresh_from_db()
+        self.assertEqual(item.decision_reason, "Недостаточно данных")
+        self.assertEqual(response.data["decision_reason"], "Недостаточно данных")
+        entry = HistoryEntry.objects.get(
+            object_type="plant", object_id=item.plant_id, field="request_decision_reason",
+        )
+        self.assertEqual((entry.old_value, entry.new_value), ("", "Недостаточно данных"))
+        self.assertEqual(entry.user_id, self.curator.pk)
+
+        unlinked = self._request(type="new_species", plant=None)
+        response = self._decide(unlinked, "reject", reason="Вид уже есть")
+        unlinked.refresh_from_db()
+        self.assertEqual(unlinked.decision_reason, "Вид уже есть")
+        self.assertEqual(response.data["decision_reason"], "Вид уже есть")
+
+    def test_approve_reason_is_optional_but_persisted_and_written_to_history(self):
+        """Причина одобрения необязательна, но если передана — не теряется."""
+        self._auth(self.curator)
+        silent_plant = make_plant(self.school, self.healthy)
+        silent = self._request(plant=silent_plant)
+        response = self._decide(silent)
+        silent.refresh_from_db()
+        self.assertEqual(silent.decision_reason, "")
+        self.assertEqual(response.data["decision_reason"], "")
+        self.assertFalse(HistoryEntry.objects.filter(
+            object_id=silent_plant.pk, field="request_decision_reason",
+        ).exists())
+
+        reasoned_plant = make_plant(self.school, self.healthy)
+        reasoned = self._request(plant=reasoned_plant)
+        response = self._decide(reasoned, reason="Совпадает с фото")
+        reasoned.refresh_from_db()
+        self.assertEqual(reasoned.decision_reason, "Совпадает с фото")
+        self.assertEqual(response.data["decision_reason"], "Совпадает с фото")
+        entry = HistoryEntry.objects.get(
+            object_type="plant", object_id=reasoned_plant.pk, field="request_decision_reason",
+        )
+        self.assertEqual(entry.new_value, "Совпадает с фото")
+
+    def test_error_format_uses_lists_for_fields_and_string_for_detail(self):
+        """Query- и body-валидация приводятся к единому DRF-контракту."""
+        self._auth(self.student)
+        response = self.client.get(self._url(), {"mine": "2"})
+        self.assertEqual(response.status_code, 400, response.data)
+        self.assertIsInstance(response.data["mine"], list)
+        self.assertEqual(response.data["mine"], ["Допустимые значения: 0 или 1."])
+
+        response = self._create(expected=400, type="correction")
+        self.assertIsInstance(response.data["plant"], list)
+        self.assertEqual(response.data["plant"], ["Укажите растение."])
+
     def test_correction_history_records_only_actual_species_changes(self):
         self._auth(self.curator)
         for species in (self.species, self.selected):
@@ -584,7 +749,7 @@ class PlantRequestsApiTests(APITestCase):
                 self._decide(request, action)
                 if action == "reject":
                     self.assertEqual(self._state((Plant, Species)), before)
-                    self.assertEqual(HistoryEntry.objects.filter(object_id=plant.pk).count(), 1)
+                    self.assertEqual(HistoryEntry.objects.filter(object_id=plant.pk).count(), 2)
                 for repeat in ("approve", "reject"):
                     self._decide(request, repeat, expected=400)
         history = self.client.get(reverse("plants-history", args=[plant.pk]))
@@ -698,5 +863,6 @@ class PlantRequestsApiTests(APITestCase):
                 before = self._state()
                 with patch.object(HistoryEntry, "save", autospec=True, side_effect=save_then_fail):
                     with self.assertRaisesMessage(RuntimeError, "History write failed"):
-                        self.client.post(self._url(request, action), {}, format="json")
+                        payload = {"reason": "Не подходит"} if action == "reject" else {}
+                        self.client.post(self._url(request, action), payload, format="json")
                 self.assertEqual(self._state(), before)
