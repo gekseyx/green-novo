@@ -34,6 +34,10 @@ export default defineConfig(({ mode }) => {
           theme_color: "#2e8060",
           background_color: "#ffffff",
           display: "standalone"
+        },
+        // main-чанк с maplibre-gl (~2.7 МБ) больше дефолтного лимита precache 2 MiB.
+        workbox: {
+          maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         }
       })
     ],
