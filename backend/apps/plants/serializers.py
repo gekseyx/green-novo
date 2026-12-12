@@ -51,13 +51,14 @@ class RequestSerializer(serializers.ModelSerializer):
     class Meta:
         model = Request
         fields = [
-            "id", "type", "school", "plant", "new_plant", "proposed_species", "photo_file",
+            "id", "type", "school", "plant", "new_plant", "proposed_species",
+            "group_and_form", "watering_interval_days", "watering_norm_ml", "photo_file",
             "problem_description", "author_role", "curator_role", "status", "resolved_at",
-            "created_at", "updated_at", "archived_at",
+            "decision_reason", "created_at", "updated_at", "archived_at",
         ]
         read_only_fields = [
             "id", "school", "author_role", "curator_role", "status", "resolved_at",
-            "created_at", "updated_at", "archived_at",
+            "decision_reason", "created_at", "updated_at", "archived_at",
         ]
         # Уникальность замены проверяется через clean() под блокировкой растения.
         validators = []
@@ -89,6 +90,7 @@ class RequestApprovalSerializer(serializers.Serializer):
         queryset=Species.objects.filter(archived_at__isnull=True), required=False,
     )
     new_plant = SchoolPlantField(queryset=Plant.objects.none(), required=False)
+    reason = serializers.CharField(required=False, allow_blank=True, max_length=500)
 
     def validate(self, attrs):
         item = self.context["plant_request"]
@@ -105,6 +107,10 @@ class RequestApprovalSerializer(serializers.Serializer):
             if plant.pk == item.plant_id:
                 raise serializers.ValidationError({"new_plant": "Выберите другое растение."})
         return attrs
+
+
+class RequestRejectionSerializer(serializers.Serializer):
+    reason = serializers.CharField(max_length=500)
 
 
 class StatusSerializer(serializers.ModelSerializer):

@@ -397,6 +397,27 @@ class PlantsApiTests(APITestCase):
         response = self.client.get(reverse("plants-list"), **self._auth(self.admin))
         self.assertEqual(response.data["count"], 2)
 
+    def test_list_search_filters_by_plant_and_species_name(self):
+        """`?search=` на карточках ищет по названию растения и названию вида."""
+        lilac_species = Species.objects.create(name="Сирень обыкновенная")
+        lilac = make_plant(
+            self.school1, self.healthy, name="Куст у забора", species=lilac_species,
+        )
+        maple = make_plant(self.school1, self.healthy, name="Клён у ворот")
+        headers = self._auth(self.teacher)
+
+        response = self.client.get(reverse("plants-list"), {"search": "Куст у"}, **headers)
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK, response.data)
+        self.assertEqual({row["id"] for row in response.data["results"]}, {lilac.pk})
+
+        response = self.client.get(reverse("plants-list"), {"search": "Сирень"}, **headers)
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK, response.data)
+        self.assertEqual({row["id"] for row in response.data["results"]}, {lilac.pk})
+
+        response = self.client.get(reverse("plants-list"), {"search": "Клён"}, **headers)
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK, response.data)
+        self.assertEqual({row["id"] for row in response.data["results"]}, {maple.pk})
+
     def test_retrieve_other_school_plant_not_found(self):
         """Чужая карточка недоступна (404 — queryset отфильтрован по школе)."""
         response = self.client.get(
@@ -531,6 +552,25 @@ class ReferenceApiTests(APITestCase):
         self.assertEqual(response.data["results"][0]["name"], "Дуб пушистый")
         self.assertEqual(response.data["results"][0]["watering_interval_days"], 14)
         self.assertEqual(response.data["results"][0]["watering_norm_ml"], 12000)
+
+    def test_species_search_filters_by_name_and_latin_name(self):
+        """`?search=` справочника видов не игнорируется."""
+        lilac = Species.objects.create(name="Сирень обыкновенная", latin_name="Syringa vulgaris")
+        headers = self._auth(self.teacher)
+
+        response = self.client.get(reverse("plant-species-list"), {"search": "Сирень"}, **headers)
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK, response.data)
+        self.assertEqual([row["id"] for row in response.data["results"]], [lilac.pk])
+
+        response = self.client.get(reverse("plant-species-list"), {"search": "Quercus"}, **headers)
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK, response.data)
+        self.assertEqual([row["id"] for row in response.data["results"]], [self.species.pk])
+
+        response = self.client.get(
+            reverse("plant-species-list"), {"search": "Нет такого"}, **headers,
+        )
+        self.assertEqual(response.status_code, http_status.HTTP_200_OK, response.data)
+        self.assertEqual(response.data["results"], [])
 
     def test_statuses_and_phenophases_list(self):
         response = self.client.get(reverse("plant-statuses-list"), **self._auth(self.teacher))

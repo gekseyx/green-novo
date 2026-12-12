@@ -285,7 +285,9 @@ class TeacherApproveView(TeacherModerationMixin, APIView):
         try:
             candidate.approve(request.user)
         except DjangoValidationError as exc:
-            return Response({"detail": exc.messages}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response(_teacher_to_dict(candidate, request.user))
 
 
@@ -305,7 +307,9 @@ class TeacherRejectView(TeacherModerationMixin, APIView):
         try:
             candidate.reject(request.user, serializer.validated_data["reason"])
         except DjangoValidationError as exc:
-            return Response({"detail": exc.messages}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": " ".join(exc.messages)}, status=status.HTTP_400_BAD_REQUEST,
+            )
         return Response(_teacher_to_dict(candidate, request.user))
 
 
