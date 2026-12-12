@@ -1,64 +1,50 @@
 // frontend/src/features/diary/api.ts
 // build: K7D4B7
-import axios from 'axios';
+import { api } from "../../shared/api/client";
 
-// Базовый URL для модуля дневника (относительный путь, Vite перенаправит его)
-const axiosInstance = axios.create({
-  baseURL: '/api/v1/diary',
-});
-
-// Автоматически подставляем токен в каждый запрос
-axiosInstance.interceptors.request.use((config) => {
-  const token = localStorage.getItem('gn_access');
-  if (token) {
-    config.headers.Authorization = `Bearer ${token}`;
-  }
-  return config;
-});
-
+// Общий клиент подставляет access-token и обновляет его по 401.
 export const diaryApi = {
   getEntries: async (params?: { plant?: string, entry_kind?: string, has_problem?: boolean }): Promise<any[]> => {
-    const res = await axiosInstance.get('/entries/', { params });
+    const res = await api.get('/diary/entries/', { params });
     return res.data.results ? res.data.results : res.data;
   },
 
   createEntry: async (data: any): Promise<any> => {
-    const res = await axiosInstance.post('/entries/', data);
+    const res = await api.post('/diary/entries/', data);
     return res.data;
   },
 
   uploadPhoto: async (file: File): Promise<{file_key: string, preview_key: string}> => {
     const formData = new FormData();
     formData.append('file', file);
-    const res = await axiosInstance.post('/upload-photo/', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
+    const res = await api.post('/diary/upload-photo/', formData);
     return res.data;
   },
 
   createRecommendation: async (entryId: number, text: string): Promise<any> => {
-    const res = await axiosInstance.post('/recommendations/', { entry: entryId, text });
+    const res = await api.post('/diary/recommendations/', { entry: entryId, text });
     return res.data;
   },
 
   getPlants: async (): Promise<any[]> => {
-    // Обращаемся к модулю растений (он вне /diary), используя полный путь от корня
-    const res = await axios.get('/api/v1/plants/');
+    // Обращаемся к модулю растений через авторизованный общий клиент:
+    // ученику нужны и его черновики, а не только публичный список.
+    const res = await api.get('/plants/');
     return res.data.results ? res.data.results : res.data;
   },
 
   getCareTypes: async (): Promise<any[]> => {
-    const res = await axiosInstance.get('/care-types/');
+    const res = await api.get('/diary/care-types/');
     return res.data.results ? res.data.results : res.data;
   },
 
   getFertilizers: async (): Promise<any[]> => {
-    const res = await axiosInstance.get('/fertilizers/');
+    const res = await api.get('/diary/fertilizers/');
     return res.data.results ? res.data.results : res.data;
   },
 
   getPhenophases: async (): Promise<any[]> => {
-    const res = await axiosInstance.get('/phenophases/');
+    const res = await api.get('/diary/phenophases/');
     return res.data.results ? res.data.results : res.data;
   }
 };

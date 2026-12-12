@@ -35,7 +35,7 @@ import { ProfilePage } from "../features/profile/pages/ProfilePage";
 import { LiveWateringPage } from "../features/watering/pages/LiveWateringPage";
 import { useSchedules } from "../features/watering/useSchedules";
 import { useAuthStore } from "../shared/stores/auth";
-import { ProtectedRoute } from "./ProtectedRoute";
+import { ProtectedRoute, StaffRoute } from "./ProtectedRoute";
 
 // Material (md) — стиль компонентов по умолчанию (docs/06-brandbook.md п. 7):
 // без конфига Ionic сам выбирает режим по платформе (на iPhone — iOS-стиль).
@@ -109,10 +109,10 @@ export function App() {
                     <Route path="/diary/new" element={isStaff ? <TeacherJournalPage /> : <DiaryFormPage />} />
                     <Route path="/diary/teacher" element={isStaff ? <TeacherJournalPage /> : <DiaryPage />} />
 
-                    <Route path="/teachers" element={<TeachersPage />} />
-                    <Route path="/teachers/:id" element={<TeacherDetailPage />} />
-                    <Route path="/schools" element={<SchoolsPage />} />
-                    <Route path="/schools/:id" element={<SchoolDetailPage />} />
+                    <Route path="/teachers" element={<StaffRoute><TeachersPage /></StaffRoute>} />
+                    <Route path="/teachers/:id" element={<StaffRoute><TeacherDetailPage /></StaffRoute>} />
+                    <Route path="/schools" element={<StaffRoute><SchoolsPage /></StaffRoute>} />
+                    <Route path="/schools/:id" element={<StaffRoute><SchoolDetailPage /></StaffRoute>} />
                     <Route path="/profile" element={<ProfilePage />} />
                     <Route path="/" element={<Navigate to="/plants" replace />} />
                     <Route path="*" element={<TabsCatchallRedirect />} />

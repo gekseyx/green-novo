@@ -115,7 +115,7 @@ export function PlantDetailPage() {
           <PhotoGallery key={`${user?.id}:${data.id}`} plant={data} />
           <div className="flex flex-col gap-2 py-2">
             {!data.archived_at && moderationComplete && <ReplacementRequestAction key={`${user?.id}:${data.id}`} plantId={data.id} />}
-            {!data.archived_at && <IonButton fill="outline" routerLink={`/plants/${data.id}/edit`} disabled={mutation.isPending}>Редактировать</IonButton>}
+            {!data.archived_at && (staff || data.publication_status !== "published") && <IonButton fill="outline" routerLink={`/plants/${data.id}/edit`} disabled={mutation.isPending}>Редактировать</IonButton>}
             {!data.archived_at && data.publication_status === "draft" && <IonButton expand="block" disabled={mutation.isPending} onClick={() => mutation.mutate("submit")}>Отправить на модерацию</IonButton>}
             {!data.archived_at && staff && data.publication_status === "pending" && <>
               <IonButton expand="block" disabled={mutation.isPending} onClick={() => mutation.mutate("publish")}>Одобрить публикацию</IonButton>

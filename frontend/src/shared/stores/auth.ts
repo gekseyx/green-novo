@@ -1,6 +1,7 @@
 import { create } from "zustand";
 
 import { tokens } from "../api/client";
+import { queryClient } from "../api/queryClient";
 import { fetchMe, login as apiLogin, logout as apiLogout } from "../api/auth";
 import type { User } from "../api/types";
 
@@ -42,6 +43,7 @@ export const useAuthStore = create<AuthState>((set) => ({
 
   logout: () => {
     apiLogout();
+    queryClient.clear();
     set({ user: null, status: "guest" });
   },
 }));
