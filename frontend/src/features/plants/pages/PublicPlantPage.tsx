@@ -29,8 +29,8 @@ export function PublicPlantPage() {
         <IonButtons slot="end"><IonButton routerLink="/map" routerDirection="back">На карту</IonButton></IonButtons>
       </IonToolbar>
     </IonHeader>
-    <IonContent>
-      <div className="public-plant-detail ion-padding">
+    <IonContent className="ion-padding">
+      <div className="public-plant-detail">
         {!validId && <p role="alert">Растение не найдено или недоступно для публикации.</p>}
         {validId && query.isPending && <div role="status"><IonSpinner name="crescent" /> Загрузка растения…</div>}
         {query.isError && <PublicPlantError error={query.error} retry={() => void query.refetch()} />}

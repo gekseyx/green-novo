@@ -13,13 +13,17 @@ export function formatDate(value: string | null): string {
   return value ? new Date(value).toLocaleString("ru-RU") : "Не указана";
 }
 
+export function formatDateOnly(value: string | null): string {
+  return value ? new Date(value).toLocaleDateString("ru-RU") : "Не указана";
+}
+
 export function StatusBadge({ status }: { status: PlantStatus }) {
   return <IonBadge color="light" style={{ borderLeft: `6px solid ${status.color}` }}>{status.name}</IonBadge>;
 }
 
 export function PlantError({ error, retry }: { error: unknown; retry?: () => void }) {
   return (
-    <div className="ion-padding" role="alert">
+    <div className="py-2" role="alert">
       <IonNote color="danger">{plantError(error)}</IonNote>
       {retry && <IonButton fill="clear" onClick={retry}>Повторить</IonButton>}
     </div>

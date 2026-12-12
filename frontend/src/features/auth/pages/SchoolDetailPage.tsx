@@ -337,13 +337,13 @@ export function SchoolDetailPage() {
           <IonTitle>{school?.name ?? "Школа"}</IonTitle>
         </IonToolbar>
       </IonHeader>
-      <IonContent>
+      <IonContent className="ion-padding">
         {isPending && (
-          <div className="ion-padding">
+          <div>
             <IonSpinner name="crescent" />
           </div>
         )}
-        {isError && <IonNote className="ion-padding">Не удалось загрузить школу</IonNote>}
+        {isError && <IonNote className="block">Не удалось загрузить школу</IonNote>}
         {school && (
           <>
             <IonList inset>
@@ -554,13 +554,15 @@ export function SchoolDetailPage() {
 
         {/* Поиск учителя для закрепления за школой */}
         <IonModal isOpen={attachOpen} onDidDismiss={() => setAttachOpen(false)}>
-          <IonContent>
+          <IonHeader>
             <IonToolbar color="primary">
               <IonButtons slot="start">
                 <IonButton onClick={() => setAttachOpen(false)}>Закрыть</IonButton>
               </IonButtons>
               <IonTitle>Закрепить учителя</IonTitle>
             </IonToolbar>
+          </IonHeader>
+          <IonContent className="ion-padding">
             <IonSearchbar
               placeholder="Код, ФИО или email"
               value={attachSearch}

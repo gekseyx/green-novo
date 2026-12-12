@@ -1,8 +1,9 @@
 import {
-  IonBadge, IonButton, IonButtons, IonContent, IonHeader, IonItem, IonLabel, IonList,
-  IonNote, IonPage, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonSpinner, IonToolbar, useIonViewWillEnter,
+  IonBadge, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonItem, IonLabel, IonList,
+  IonListHeader, IonPage, IonSegment, IonSegmentButton, IonSelect, IonSelectOption, IonSpinner, IonToolbar, useIonViewWillEnter,
 } from "@ionic/react";
 import { useQuery } from "@tanstack/react-query";
+import { addOutline } from "ionicons/icons";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -41,16 +42,20 @@ export function PlantsPage() {
       <IonHeader>
         <IonToolbar color="primary">
           <SectionTitle title="Растения школы" />
-          {canCreate && <IonButtons slot="end"><IonButton routerLink="/plants/new">Добавить</IonButton></IonButtons>}
+          {canCreate && <IonButtons slot="end">
+            <IonButton fill="clear" color="light" routerLink="/plants/new" aria-label="Добавить растение" title="Добавить растение">
+              <IonIcon aria-hidden="true" slot="icon-only" icon={addOutline} />
+            </IonButton>
+          </IonButtons>}
         </IonToolbar>
       </IonHeader>
-      <IonContent>
-        <div className="ion-padding-horizontal">
+      <IonContent className="ion-padding">
+        <div className="plant-actions">
           <IonButton fill="outline" routerLink="/map">Зелёная карта города</IonButton>
+          <IonButton fill="outline" routerLink="/plants/requests">Заявки</IonButton>
         </div>
-        <div className="ion-padding-horizontal"><IonButton fill="outline" routerLink="/plants/requests">Заявки</IonButton></div>
         {staff && (
-          <IonSegment value={mode} onIonChange={(event) => {
+          <IonSegment className="plant-view-segment" value={mode} onIonChange={(event) => {
             setParams(event.detail.value === "active" ? {} : { view: String(event.detail.value) });
             setLimit(20);
           }}>
@@ -61,7 +66,7 @@ export function PlantsPage() {
         )}
         <IonList inset>
           <IonItem>
-            <IonSelect label="Состояние растения" labelPlacement="stacked" interface="popover" value={statusId}
+            <IonSelect aria-label="Состояние растения" interface="popover" value={statusId}
               disabled={!references.data || references.isError} onIonChange={(event) => { setStatusId(event.detail.value); setLimit(20); }}>
               <IonSelectOption value="all">Все состояния</IonSelectOption>
               {references.data?.statuses.map((status) => <IonSelectOption key={status.id} value={status.id}>{status.name}</IonSelectOption>)}
@@ -69,12 +74,12 @@ export function PlantsPage() {
           </IonItem>
         </IonList>
         {references.isError && <PlantError error={references.error} retry={() => void references.refetch()} />}
-        {plants.isPending && <div className="ion-padding" role="status"><IonSpinner name="crescent" aria-label="Загрузка растений" /></div>}
+        {plants.isPending && <div role="status"><IonSpinner name="crescent" aria-label="Загрузка растений" /></div>}
         {plants.isError && <PlantError error={plants.error} retry={() => void plants.refetch()} />}
         {!plants.isError && plants.data && (
           <>
-            <div className="ion-padding-horizontal"><IonNote>Найдено: {filtered.length}</IonNote></div>
             <IonList inset>
+              <IonListHeader><IonLabel>Найдено: {filtered.length}</IonLabel></IonListHeader>
               {filtered.slice(0, limit).map((plant) => (
                 <IonItem key={plant.id} button detail routerLink={`/plants/${plant.id}`}>
                   <IonLabel className="ion-text-wrap">
@@ -88,7 +93,7 @@ export function PlantsPage() {
                 </IonItem>
               ))}
             </IonList>
-            {filtered.length === 0 && <p className="ion-padding">{statusId !== "all" ? "Растений с таким состоянием нет." : mode === "pending" ? "Очередь модерации пуста." : mode === "archive" ? "Архив пуст." : "Пока нет растений. Добавьте первое растение."}</p>}
+            {filtered.length === 0 && <p>{statusId !== "all" ? "Растений с таким состоянием нет." : mode === "pending" ? "Очередь модерации пуста." : mode === "archive" ? "Архив пуст." : "Пока нет растений. Добавьте первое растение."}</p>}
             {filtered.length > limit && <IonButton expand="block" fill="outline" onClick={() => setLimit(limit + 20)}>Показать ещё</IonButton>}
           </>
         )}

@@ -87,13 +87,13 @@ export function SchoolsPage() {
           </IonButton>
         </IonToolbar>
       </IonHeader>
-      <IonContent>
+      <IonContent className="ion-padding">
         {isPending && (
-          <div className="ion-padding">
+          <div>
             <IonSpinner name="crescent" />
           </div>
         )}
-        {isError && <IonNote className="ion-padding">Не удалось загрузить школы</IonNote>}
+        {isError && <IonNote className="block">Не удалось загрузить школы</IonNote>}
         {schools && (
           <IonList inset>
             {schools.length === 0 && (

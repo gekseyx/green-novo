@@ -9,6 +9,49 @@ body {
   background-color: var(--ion-background-color);
 }
 
+/* Действия над списком растений: две равные кнопки строго в одной строке. */
+.plant-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.plant-actions ion-button {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  --padding-start: 8px;
+  --padding-end: 8px;
+  font-size: clamp(12px, 3.4vw, 14px);
+}
+
+@media (min-width: 640px) {
+  /* На десктопе кнопки остаются в одной строке, но не растягиваются
+     на половину контентной колонки каждая. */
+  .plant-actions ion-button {
+    flex: 0 0 auto;
+    min-width: 220px;
+  }
+}
+
+@media (max-width: 480px) {
+  /* Три русских подписи сегмента на телефоне не должны превращаться в «МОДЕРА…». */
+  .plant-view-segment ion-segment-button {
+    font-size: 12px;
+    letter-spacing: 0.03em;
+  }
+
+  /* У staff ниже шесть вкладок: дефолтные 12 px боковых padding на каждой
+     суммарно шире телефона, из-за чего крайние подписи уезжают за экран. */
+  ion-tab-bar ion-tab-button {
+    --padding-start: 4px;
+    --padding-end: 4px;
+    font-size: 10px;
+    letter-spacing: 0.01em;
+  }
+}
+
 /* Подсказка-примечание IonNote (docs/06-brandbook.md п. 4; правило из мокапов). */
 ion-note.hint {
   display: block;
