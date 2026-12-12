@@ -77,6 +77,13 @@ function RequestForm({ type, plantId }: { type: PlantRequestWrite["type"]; plant
   </>;
 }
 
+function requestTitle(type: string): string {
+  if (type === "correction") return "Исправление вида";
+  if (type === "replacement") return "Замена растения";
+  if (type === "new_species") return "Запрос нового вида";
+  return "Заявка";
+}
+
 export function PlantRequestFormPage() {
   const user = useAuthStore((state) => state.user);
   const [params] = useSearchParams();
@@ -84,10 +91,11 @@ export function PlantRequestFormPage() {
   const rawPlant = params.get("plant");
   const plantId = rawPlant === null ? undefined : Number(rawPlant);
   const validPlant = rawPlant === null || (/^\d+$/.test(rawPlant) && Number.isSafeInteger(plantId) && plantId! > 0);
-  const valid = validPlant && (type === "new_species" || (type === "replacement" && plantId !== undefined));
+  const valid = validPlant && (type === "new_species"
+    || ((type === "correction" || type === "replacement") && plantId !== undefined));
   const allowed = user?.role === "teacher" ? user.profile.schools.length > 0 : user?.role === "student" && user.profile.classes.length > 0;
   return <IonPage>
-    <IonHeader><IonToolbar color="primary"><IonTitle>{type === "replacement" ? "Замена растения" : "Запрос нового вида"}</IonTitle></IonToolbar></IonHeader>
+    <IonHeader><IonToolbar color="primary"><IonTitle>{requestTitle(type)}</IonTitle></IonToolbar></IonHeader>
     <IonContent className="ion-padding"><div className="mx-auto max-w-2xl space-y-3">
       <IonButton fill="clear" routerLink="/plants/requests" routerDirection="back">К заявкам</IonButton>
       {!allowed ? <IonNote>Заявки создают ученики и учителя, закреплённые за школой.</IonNote> :

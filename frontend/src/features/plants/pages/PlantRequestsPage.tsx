@@ -6,12 +6,15 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
-import type { PlantRequest, PlantRequestStatus } from "../../../shared/api/types";
+import type { PlantRequest, PlantRequestStatus, PlantRequestType } from "../../../shared/api/types";
 import { useAuthStore } from "../../../shared/stores/auth";
 import { decidePlantRequest, fetchPlantRequests, fetchReferences } from "../api";
 import { formatDate, PlantError } from "../presentation";
 
-const typeLabels = { new_species: "Новый вид", correction: "Исправление вида", replacement: "Замена растения" };
+const typeLabels: Record<PlantRequestType, string> = {
+  new_species: "Новый вид", correction: "Исправление вида",
+  replacement: "Замена растения", watering_cancel: "Отмена полива",
+};
 const statusLabels = { pending: "На рассмотрении", approved: "Одобрена", rejected: "Отклонена" };
 
 function RequestCard({ item }: { item: PlantRequest }) {
@@ -23,9 +26,10 @@ function RequestCard({ item }: { item: PlantRequest }) {
   const curator = user?.role === "admin" || (user?.role === "teacher" && user.profile.schools.some(
     (school) => Number(school.id) === item.school && school.is_responsible));
   const canDecide = curator && item.status === "pending";
+  const needsSpecies = item.type === "new_species" || item.type === "correction";
   const references = useQuery({
     queryKey: ["plants", user?.id, "references"], queryFn: ({ signal }) => fetchReferences(signal),
-    enabled: canDecide && item.type !== "replacement", networkMode: "always",
+    enabled: canDecide && needsSpecies, networkMode: "always",
   });
   const mutation = useMutation({
     mutationFn: (decision: "approve" | "reject") => decidePlantRequest(item.id, decision, speciesId),
@@ -58,7 +62,7 @@ function RequestCard({ item }: { item: PlantRequest }) {
       {item.photo_file && <p>К заявке приложена фотография.</p>}
       {item.plant !== null && <IonButton fill="clear" routerLink={`/plants/${item.plant}`}>Растение №{item.plant}</IonButton>}
       {canDecide && <div className="space-y-2">
-        {item.type !== "replacement" && <>
+        {needsSpecies && <>
           <IonSelect label="Вид для одобрения" labelPlacement="stacked" value={speciesId ?? ""}
             disabled={mutation.isPending} cancelText="Отмена" okText="Выбрать"
             onIonChange={(event) => setSpeciesId(event.detail.value === "" ? undefined : Number(event.detail.value))}>
@@ -67,7 +71,7 @@ function RequestCard({ item }: { item: PlantRequest }) {
           </IonSelect>
           {references.isError && <PlantError error={references.error} retry={() => void references.refetch()} />}
         </>}
-        <IonButton onClick={approve} disabled={mutation.isPending || (item.type !== "replacement" && !item.proposed_species && speciesId === undefined)}>Одобрить</IonButton>
+        <IonButton onClick={approve} disabled={mutation.isPending || (needsSpecies && !item.proposed_species && speciesId === undefined)}>Одобрить</IonButton>
         <IonButton color="danger" fill="outline" disabled={mutation.isPending} onClick={() => decide("reject")}>Отклонить</IonButton>
       </div>}
       {mutation.isError && <PlantError error={mutation.error} />}

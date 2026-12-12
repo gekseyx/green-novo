@@ -18,6 +18,10 @@ export async function fetchPublicPlant(id: number, signal?: AbortSignal): Promis
     status: { name: data.status.name, color: data.status.color },
     species: data.species ? { name: data.species.name } : null,
     school: { name: data.school.name }, place_description: data.place_description,
+    photos: data.photos.map((photo) => ({
+      id: photo.id, file: photo.file, thumbnail: photo.thumbnail,
+      taken_at: photo.taken_at, created_at: photo.created_at,
+    })),
   };
 }
 
