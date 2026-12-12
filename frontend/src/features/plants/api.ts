@@ -105,9 +105,20 @@ export async function createPlantRequest(payload: PlantRequestWrite): Promise<Pl
   return data;
 }
 
-export async function decidePlantRequest(id: number, decision: "approve" | "reject", speciesId?: number): Promise<PlantRequest> {
-  const { data } = await api.post<PlantRequest>(`/plants/requests/${id}/${decision}/`,
-    decision === "approve" && speciesId !== undefined ? { species_id: speciesId } : {});
+export interface PlantRequestDecision {
+  speciesId?: number;
+  reason?: string;
+}
+
+export async function decidePlantRequest(
+  id: number, decision: "approve" | "reject", options: PlantRequestDecision = {},
+): Promise<PlantRequest> {
+  const reason = options.reason?.trim();
+  const body: { species_id?: number; reason?: string } = {};
+  if (decision === "approve" && options.speciesId !== undefined) body.species_id = options.speciesId;
+  if (decision === "reject") body.reason = reason ?? "";
+  else if (reason) body.reason = reason;
+  const { data } = await api.post<PlantRequest>(`/plants/requests/${id}/${decision}/`, body);
   return data;
 }
 

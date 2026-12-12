@@ -19,6 +19,7 @@ const historyLabels: Record<string, string> = {
   name: "Название", species: "Вид (ID)", status: "Состояние (ID)", phenophase: "Фенофаза (ID)",
   latitude: "Широта", longitude: "Долгота", publication_status: "Публикация", archived_at: "Архив",
   moderation_reason: "Причина отклонения", request_status: "Решение по заявке",
+  request_decision_reason: "Причина решения по заявке",
 };
 
 function historyValue(entry: PlantHistoryEntry, value: string): string {
