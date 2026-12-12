@@ -1,5 +1,5 @@
 import { IonAlert, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonPage, IonTitle, IonToast, IonToggle, IonToolbar } from "@ionic/react";
-import { calendarClearOutline } from "ionicons/icons";
+import { calendarClearOutline, chevronBackOutline } from "ionicons/icons";
 import { useState } from "react";
 import { PlantDetail, ScheduleForm, WateringCalendar, WateringHistory, WateringList } from "../components/WateringViews";
 import { scheduleForPlant, useWatering, type ScheduleValues } from "../model/watering";
@@ -57,13 +57,13 @@ export function WateringPage() {
           </IonButtons>
         </IonToolbar>
       </IonHeader>
-      <IonContent>
+      <IonContent className="ion-padding">
         {view === "list" && <WateringList plants={plants} schedules={schedules} onOpen={openPlant} onAssign={openForm} filter={filter} setFilter={setFilter} query={query} setQuery={setQuery} sort={sort} setSort={setSort} />}
         {view === "detail" && plant && <PlantDetail plant={plant} schedule={schedule} onBack={() => setView(detailOrigin)} onEdit={() => setView("form")} onWater={() => setConfirmWatering(true)} onHistory={() => setView("history")} onAssign={() => setView("form")} />}
         {view === "form" && plant && <ScheduleForm key={`${plant.id}-${schedule?.id ?? "new"}`} plant={plant} schedule={schedule} onBack={() => setView("detail")} onSave={save} />}
         {view === "history" && plant && schedule && <WateringHistory plant={plant} schedule={schedule} onBack={() => setView("detail")} />}
         {view === "calendar" && <WateringCalendar plants={plants} schedules={schedules} onBack={() => setView("list")} onOpen={(id) => openPlant(id, "calendar")} onSettings={() => setView("settings")} />}
-        {view === "settings" && <div className="watering-view"><button className="watering-back" onClick={() => setView("calendar")}>← Назад</button><h1 className="watering-view-title">Настройки уведомлений</h1><div className="watering-settings"><IonToggle checked={notifications} onIonChange={(event) => setNotifications(event.detail.checked)}>Напоминания о поливе</IonToggle></div></div>}
+        {view === "settings" && <div className="watering-view"><IonButton fill="clear" className="watering-back" onClick={() => setView("calendar")}><IonIcon slot="start" icon={chevronBackOutline} />Назад</IonButton><h1 className="watering-view-title">Настройки уведомлений</h1><div className="watering-settings"><IonToggle checked={notifications} onIonChange={(event) => setNotifications(event.detail.checked)}>Напоминания о поливе</IonToggle></div></div>}
       </IonContent>
       <IonAlert
         isOpen={confirmWatering}

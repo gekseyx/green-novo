@@ -249,16 +249,45 @@ class WateringApiTests(APITestCase):
         )
         self.assertEqual(WateringLog.objects.filter(schedule__plant=plant).count(), 1)
 
-    def test_missing_catalog_norm_does_not_create_schedule_or_log(self):
+    def test_missing_catalog_norm_allows_watering_but_not_automatic_schedule(self):
         plant = self.make_plant(species=self.no_norm_species, responsible=self.student)
         self.client.force_authenticate(self.student)
-        for url in (self.assign_url(plant), self.water_url(plant)):
-            response = self.client.post(url, {}, format="json")
-            self.assertEqual(response.status_code, 400, response.data)
+        response = self.client.post(self.assign_url(plant), {}, format="json")
+        self.assertEqual(response.status_code, 400, response.data)
+        response = self.client.post(self.water_url(plant), {}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertEqual(response.data["plant"], plant.pk)
+        self.assertIsNone(response.data["schedule"])
         plant.refresh_from_db()
-        self.assertIsNone(plant.last_watering_at)
+        self.assertIsNotNone(plant.last_watering_at)
         self.assertFalse(WateringSchedule.objects.filter(plant=plant).exists())
-        self.assertFalse(WateringLog.objects.filter(schedule__plant=plant).exists())
+        self.assertEqual(WateringLog.objects.filter(plant=plant).count(), 1)
+        logs = self.client.get("/api/v1/watering/logs/", {"plant": plant.pk})
+        self.assertEqual(logs.status_code, 200, logs.data)
+        self.assertEqual(logs.data["results"][0]["id"], response.data["id"])
+        repeated = self.client.post(self.water_url(plant), {}, format="json")
+        self.assertEqual(repeated.status_code, 400, repeated.data)
+
+        self.client.force_authenticate(self.teacher)
+        schedule = self.client.post(
+            "/api/v1/watering/schedules/",
+            {"plant": plant.pk, "interval_days": 5, "water_amount_ml": 250}, format="json",
+        )
+        self.assertEqual(schedule.status_code, 201, schedule.data)
+        self.assertEqual(
+            schedule.data["next_watering_date"],
+            (timezone.localdate(plant.last_watering_at) + timedelta(days=5)).isoformat(),
+        )
+
+    def test_teacher_waters_without_species(self):
+        plant = self.make_plant()
+        plant.species = None
+        plant.save(update_fields=["species"])
+        self.client.force_authenticate(self.teacher)
+        response = self.client.post(self.water_url(plant), {}, format="json")
+        self.assertEqual(response.status_code, 201, response.data)
+        self.assertIsNone(response.data["schedule"])
+        self.assertFalse(WateringSchedule.objects.filter(plant=plant).exists())
 
     def test_failed_log_creation_rolls_back_first_watering(self):
         plant = self.make_plant(responsible=self.student)

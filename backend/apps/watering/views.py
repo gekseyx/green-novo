@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, status, viewsets
@@ -46,7 +47,8 @@ def _new_schedule(
         if WateringSchedule.objects.filter(plant=plant, archived_at__isnull=True).exists():
             raise ValidationError({"detail": "Для растения уже есть активное расписание."})
         last_log = WateringLog.objects.filter(
-            schedule__plant=plant, archived_at__isnull=True
+            Q(plant=plant) | Q(plant__isnull=True, schedule__plant=plant),
+            archived_at__isnull=True,
         ).order_by("-watered_at", "-pk").first()
         last_at = last_log.watered_at if last_log else None
         base_date = timezone.localdate(last_at) if last_at else timezone.localdate()
@@ -122,7 +124,8 @@ class WateringLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
 
     def get_queryset(self):
         queryset = WateringLog.objects.filter(
-            schedule__plant__in=visible_plants(self.request.user),
+            Q(plant__in=visible_plants(self.request.user)) |
+            Q(plant__isnull=True, schedule__plant__in=visible_plants(self.request.user)),
             schedule__archived_at__isnull=True, archived_at__isnull=True,
         ).select_related("schedule", "watered_by")
         plant_id = self.request.query_params.get("plant")
@@ -130,7 +133,10 @@ class WateringLogViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin, views
             if not plant_id.isdecimal() or int(plant_id) < 1:
                 raise ValidationError({"plant": "Укажите корректный идентификатор растения."})
             get_object_or_404(visible_plants(self.request.user), pk=int(plant_id))
-            queryset = queryset.filter(schedule__plant_id=int(plant_id))
+            queryset = queryset.filter(
+                Q(plant_id=int(plant_id)) |
+                Q(plant__isnull=True, schedule__plant_id=int(plant_id))
+            )
         return queryset
 
 

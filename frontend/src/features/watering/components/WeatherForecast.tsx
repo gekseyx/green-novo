@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { IonIcon } from "@ionic/react";
+import { IonButton, IonIcon } from "@ionic/react";
 import { cloudOutline, cloudyOutline, partlySunnyOutline, rainyOutline, snowOutline, sunnyOutline, thunderstormOutline } from "ionicons/icons";
 import { fetchWeather, todayInSchoolTimezone } from "../model/weather";
 
@@ -31,9 +31,9 @@ export function WeatherForecast() {
   const days = data?.filter((day) => day.date > todayInSchoolTimezone()).slice(0, 3) ?? [];
 
   return <section className="watering-weather" aria-label="Прогноз погоды">
-    <div className="watering-weather-heading"><strong>Погода · Новороссийск</strong><a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></div>
+    <div className="watering-weather-heading"><strong>Погода · Новороссийск</strong><IonButton fill="clear" size="small" href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</IonButton></div>
     {isPending ? <small role="status">Загружаем прогноз...</small> : isError || days.length === 0 ?
-      <div className="watering-weather-error"><small>Прогноз пока недоступен</small><button type="button" onClick={() => void refetch()}>Повторить</button></div> :
+      <div className="watering-weather-error"><small>Прогноз пока недоступен</small><IonButton type="button" fill="clear" size="small" onClick={() => void refetch()}>Повторить</IonButton></div> :
       <><small>Обновлено: {new Intl.DateTimeFormat("ru-RU", { dateStyle: "short", timeStyle: "short", timeZone: "Europe/Moscow" }).format(new Date(days[0].fetchedAt))}</small><div className="watering-weather-days">{days.map((day) => {
         const { icon, label } = weatherIcon(day.code);
         return <div className="watering-weather-day" key={day.date}>

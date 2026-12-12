@@ -1,7 +1,11 @@
 from datetime import timedelta
+from importlib import import_module
+from types import SimpleNamespace
 from unittest.mock import patch
 
+from django.apps import apps
 from django.core.exceptions import ValidationError
+from django.db import connection
 from django.test import TestCase
 from django.utils import timezone
 
@@ -80,17 +84,39 @@ class MarkWateredTests(TestCase):
         self.assertEqual(log.interval_days_at_watering, 5)
         self.assertEqual(log.planned_water_amount_ml, 200)
 
-    def test_missing_species_or_interval_does_not_create_data(self):
+    def test_migration_backfills_plant_without_guessing_legacy_schedule(self):
+        schedule = WateringSchedule.objects.create(plant=self.plant)
+        log = WateringLog.objects.create(
+            schedule=schedule, watered_by=self.user, watered_at=timezone.now(),
+        )
+        legacy = WateringSchedule.objects.create(plant=None)
+        legacy_log = WateringLog.objects.create(
+            schedule=legacy, watered_by=self.user, watered_at=timezone.now(),
+        )
+        migration = import_module(
+            "apps.watering.migrations.0006_wateringlog_plant_alter_wateringlog_schedule_and_more"
+        )
+        migration.copy_plant_from_schedule(apps, SimpleNamespace(connection=connection))
+        log.refresh_from_db()
+        legacy_log.refresh_from_db()
+        self.assertEqual(log.plant_id, self.plant.pk)
+        self.assertIsNone(legacy_log.plant_id)
+
+    def test_missing_species_or_interval_records_watering_without_schedule(self):
         for species in (None, Species.objects.create(name="Без нормы")):
             with self.subTest(species=species):
                 self.plant.species = species
                 self.plant.save(update_fields=["species"])
+                log = mark_watered(self.plant, self.user)
+                self.assertEqual(WateringSchedule.objects.count(), 0)
+                self.assertEqual(log.plant, self.plant)
+                self.assertIsNone(log.schedule)
+                self.assertIsNone(log.planned_water_amount_ml)
+                self.plant.refresh_from_db()
+                self.assertEqual(self.plant.last_watering_at, log.watered_at)
                 with self.assertRaises(ValidationError):
                     mark_watered(self.plant, self.user)
-                self.assertEqual(WateringSchedule.objects.count(), 0)
-                self.assertEqual(WateringLog.objects.count(), 0)
-                self.plant.refresh_from_db()
-                self.assertIsNone(self.plant.last_watering_at)
+                log.archive()
 
     def test_repeat_is_forbidden_until_exactly_24_hours(self):
         now = timezone.now()

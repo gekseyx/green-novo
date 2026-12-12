@@ -1,4 +1,4 @@
-import { IonButton, IonIcon } from "@ionic/react";
+import { IonAlert, IonButton, IonIcon, IonItem, IonLabel, IonList, IonRadio, IonRadioGroup, IonTextarea } from "@ionic/react";
 import { useMutation } from "@tanstack/react-query";
 import { chevronBackOutline } from "ionicons/icons";
 import { useState, type FormEvent } from "react";
@@ -42,14 +42,14 @@ export function CancelWateringRequest({ plantId, name, place, wateredAt, onBack 
   }
 
   return <div className="watering-view">
-    <button type="button" className="watering-back" onClick={onBack}>
-      <IonIcon icon={chevronBackOutline} aria-hidden="true" /> Назад
-    </button>
+    <IonButton type="button" fill="clear" className="watering-back" onClick={onBack}>
+      <IonIcon slot="start" icon={chevronBackOutline} aria-hidden="true" /> Назад
+    </IonButton>
     <h1 className="watering-view-title">Заявка на отмену полива</h1>
-    <div className="watering-list">
-      <div className="watering-history-row"><strong>{name}</strong><span>{place}</span></div>
-      <div className="watering-history-row"><span>Отметка сделана</span><strong>{new Date(wateredAt).toLocaleString("ru-RU")}</strong></div>
-    </div>
+    <IonList className="watering-list">
+      <IonItem><IonLabel><strong>{name}</strong><p>{place}</p></IonLabel></IonItem>
+      <IonItem><IonLabel>Отметка сделана</IonLabel><IonLabel slot="end">{new Date(wateredAt).toLocaleString("ru-RU")}</IonLabel></IonItem>
+    </IonList>
     {sent ? <div role="status" className="watering-empty">
       Заявка отправлена. Автоматическая отмена отметки после рассмотрения пока не подключена.
       <div className="watering-actions"><IonButton onClick={onBack}>Закрыть</IonButton></div>
@@ -57,23 +57,25 @@ export function CancelWateringRequest({ plantId, name, place, wateredAt, onBack 
       <p role="note">Рассмотрение заявки пока не изменяет запись полива автоматически.</p>
       <fieldset className="watering-form-grid" disabled={request.isPending}>
         <legend>Причина отмены</legend>
-        {reasons.map((option) => <label key={option}>
-          <input type="radio" name="cancellation-reason" value={option}
-            checked={reason === option} onChange={() => setReason(option)} /> {option}
-        </label>)}
-        <label className="watering-wide">Комментарий{reason === "Другое" ? " (обязательно)" : ""}
-          <textarea value={comment} required={reason === "Другое"}
-            onChange={(event) => setComment(event.target.value)} />
-        </label>
+        <IonRadioGroup className="watering-wide" value={reason} onIonChange={(event) => setReason(event.detail.value)}>
+          <IonList>
+            {reasons.map((option) => <IonItem key={option}>
+              <IonRadio value={option} disabled={request.isPending} labelPlacement="end">{option}</IonRadio>
+            </IonItem>)}
+          </IonList>
+        </IonRadioGroup>
+        <IonTextarea className="watering-wide" label={`Комментарий${reason === "Другое" ? " (обязательно)" : ""}`}
+          labelPlacement="stacked" fill="outline" value={comment} required={reason === "Другое"}
+          disabled={request.isPending} onIonInput={(event) => setComment(event.detail.value ?? "")} />
         <label className="watering-wide">Фото (необязательно)
           <input type="file" accept="image/*" onChange={(event) => setPhoto(event.target.files?.[0] ?? null)} />
         </label>
       </fieldset>
-      {request.isError && <p role="alert">Не удалось отправить заявку. Попробуйте ещё раз.</p>}
       <div className="watering-actions">
         <IonButton type="submit" disabled={request.isPending || !reason || (reason === "Другое" && !comment.trim())}>Отправить заявку</IonButton>
         <IonButton type="button" fill="outline" disabled={request.isPending} onClick={onBack}>Закрыть</IonButton>
       </div>
     </form>}
+    <IonAlert isOpen={request.isError} header="Ошибка" message="Не удалось отправить заявку. Попробуйте ещё раз." buttons={["Закрыть"]} onDidDismiss={() => request.reset()} />
   </div>;
 }

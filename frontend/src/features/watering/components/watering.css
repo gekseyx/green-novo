@@ -1,4 +1,4 @@
-.watering-view { max-width: 900px; margin: 0 auto; padding: 16px 16px 32px; color: var(--ion-color-dark); }
+.watering-view { max-width: 900px; margin: 0 auto; padding: 0 0 16px; color: var(--ion-color-dark); }
 .watering-view h1, .watering-view h2, .watering-view p { margin: 0; }
 .watering-view h1 { font-size: 21px; font-weight: 600; }
 .watering-view h2 { font-size: 16px; font-weight: 600; }
@@ -10,6 +10,7 @@
 .watering-progress { height: 5px; background: #e1e6e2; border-radius: 4px; overflow: hidden; margin-top: 8px; }
 .watering-progress span { display: block; height: 100%; background: var(--ion-color-primary); }
 .watering-filters { display: flex; gap: 8px; margin-bottom: 15px; }
+.watering-filters ion-segment-button { flex: 1; min-height: 44px; }
 .watering-filter { flex: 1; justify-content: center; min-height: 44px; margin: 0; --background: #e8eeea; --color: #315a47; cursor: pointer; }
 .watering-filter.selected { --background: var(--ion-color-primary); --color: #fff; }
 .watering-weather { padding: 13px 16px; margin-bottom: 18px; color: #476e87; background: #eaf3f9; border-radius: 6px; font-size: 13px; }
@@ -22,7 +23,8 @@
 .watering-weather-day small { font-size: 11px; }
 .watering-weather-error { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .watering-weather-error button { border: 0; padding: 0; background: transparent; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
-.watering-search { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 18px; }
+.watering-search { padding: 0; margin-bottom: 18px; }
+ion-searchbar.watering-search input.searchbar-input { border: 0; padding-inline-start: 40px; padding-inline-end: 40px; }
 .watering-view input:not([type="checkbox"]), .watering-view select, .watering-view textarea { font: inherit; color: var(--ion-color-dark); background: #fff; border: 1px solid #d3dfd6; border-radius: 5px; padding: 10px 12px; min-height: 42px; min-width: 0; }
 .watering-search input { flex: 1; min-width: 150px !important; }
 .watering-search select { max-width: 100%; }
@@ -42,6 +44,7 @@
 .watering-status { margin: 4px 0 0; font-size: 12px; min-height: 28px; }
 .watering-assign { flex: none; cursor: pointer; }
 .watering-back { display: inline-flex; align-items: center; gap: 3px; border: 0; background: none; padding: 5px 0; margin-bottom: 14px; color: var(--ion-color-primary); font: inherit; font-weight: 600; cursor: pointer; }
+ion-button.watering-back { --padding-start: 0; --padding-end: 8px; margin: 0 0 14px; }
 .watering-detail-heading ion-button { margin: 0; }
 .watering-hero { display: grid; place-items: center; height: 190px; border-radius: 5px; background: #d2e8ce; color: #719d77; font-size: 76px; }
 .watering-facts { background: #fff; border-radius: 5px; padding: 0 16px; margin: 16px 0; }
@@ -86,8 +89,8 @@
 .watering-calendar-toolbar ion-button { margin: 0; }
 .watering-calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); max-width: 480px; gap: 6px; margin: 16px 0; }
 .watering-weekday { text-align: center; color: var(--ion-color-medium); font-size: 12px; }
-.watering-calendar-day { width: 40px; height: 40px; justify-self: center; background: transparent; border: 0; border-radius: 50%; color: #344f40; font: inherit; cursor: pointer; }
-.watering-calendar-day.planned { background: #e4f2e8; color: #246d4f; font-weight: 700; }
-.watering-calendar-day.selected { background: var(--ion-color-primary); color: white; }
+.watering-calendar-day { width: 40px; height: 40px; min-width: 0; justify-self: center; margin: 0; --padding-start: 0; --padding-end: 0; --border-radius: 50%; --color: #344f40; }
+.watering-calendar-day.planned { --background: #e4f2e8; --color: #246d4f; font-weight: 700; }
+.watering-calendar-day.selected { --background: var(--ion-color-primary); --color: #fff; }
 .watering-calendar-date { margin: 16px 0 8px !important; }
 @media (max-width: 480px) { .watering-form-grid { grid-template-columns: 1fr; } .watering-form-grid .watering-wide, .watering-norm { grid-column: auto; } .watering-hero { height: 150px; } .watering-actions { flex-direction: column; } .watering-calendar-grid { gap: 2px; } .watering-calendar-day { width: 36px; height: 36px; } }

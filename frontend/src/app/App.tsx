@@ -11,7 +11,7 @@ import {
 } from "@ionic/react";
 import { IonReactRouter } from "@ionic/react-router";
 import { bookOutline, leafOutline, peopleOutline, personOutline, schoolOutline, waterOutline } from "ionicons/icons";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, Route } from "react-router-dom";
 
 import { LoginPage } from "../features/auth/pages/LoginPage";
@@ -42,6 +42,7 @@ import { ProtectedRoute } from "./ProtectedRoute";
 setupIonicReact({ mode: "md" });
 
 export function App() {
+  const [wateringTabPress, setWateringTabPress] = useState(0);
   const bootstrap = useAuthStore((state) => state.bootstrap);
   const user = useAuthStore((state) => state.user);
   const schedules = useSchedules();
@@ -75,7 +76,7 @@ export function App() {
                     <Route path="/plants/:id" element={<PlantDetailPage />} />
                     
                     {/* Маршрут полива (от команды 2) */}
-                    <Route path="/watering" element={<LiveWateringPage />} />
+                    <Route path="/watering" element={<LiveWateringPage tabPress={wateringTabPress} />} />
                     
                     {/* АВТОМАТИЧЕСКИЙ РОУТИНГ ДЛЯ ДНЕВНИКА (от команды 4) */}
                     <Route path="/diary" element={isStaff ? <TeacherJournalPage /> : <DiaryPage />} />
@@ -95,7 +96,7 @@ export function App() {
                       <IonIcon aria-hidden="true" icon={leafOutline} />
                       <IonLabel>Растения</IonLabel>
                     </IonTabButton>
-                    <IonTabButton tab="watering" href="/watering">
+                    <IonTabButton tab="watering" href="/watering" onClick={() => setWateringTabPress((count) => count + 1)}>
                       <IonIcon aria-hidden="true" icon={waterOutline} />
                       <IonLabel>Полив</IonLabel>
                       {wateringToday > 0 && <IonBadge color="danger">{wateringToday}</IonBadge>}
