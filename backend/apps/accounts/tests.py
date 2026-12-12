@@ -1,5 +1,6 @@
 import re
 import uuid
+from datetime import timedelta
 
 from django.core.exceptions import ValidationError
 from django.core.management import call_command
@@ -9,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import AccessToken
 
 from .models import (
     ClassMembership,
@@ -51,7 +53,10 @@ class CreateDemoDataTests(TestCase):
 
         admin = User.objects.get(username="A0001")
         self.assertEqual(admin.role, User.Role.ADMIN)
+        self.assertTrue(admin.is_staff)
+        self.assertTrue(admin.is_superuser)
         self.assertTrue(self.client.login(username="A0001", password="demo1234"))
+        self.assertEqual(self.client.get("/admin/").status_code, status.HTTP_200_OK)
         teacher = User.objects.get(username="T0001")
         self.assertTrue(teacher.is_approved)
         pending = User.objects.get(username="T0002")
@@ -59,6 +64,17 @@ class CreateDemoDataTests(TestCase):
         # Идемпотентность: по одному экземпляру каждого демо-аккаунта
         for code in ("A0001", "T0001", "T0002", "S0001"):
             self.assertEqual(User.objects.filter(username=code).count(), 1, code)
+
+    def test_existing_demo_admin_is_promoted_to_staff_superuser(self):
+        """Повторный seed чинит A0001, созданного раньше без прав админ-панели."""
+        User.objects.create_user(
+            username="A0001", password="demo1234", role=User.Role.ADMIN,
+        )
+        call_command("create_demo_data")
+
+        admin = User.objects.get(username="A0001")
+        self.assertTrue(admin.is_staff)
+        self.assertTrue(admin.is_superuser)
 
 
 class UserModelTests(TestCase):
@@ -328,6 +344,16 @@ class TeacherRegistrationApiTests(APITestCase):
 
     def test_school_directory_is_public(self):
         response = self.client.get(reverse("school_directory"))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data, [{"id": str(self.school.pk), "name": "Школа №1"}])
+
+    def test_school_directory_ignores_expired_jwt(self):
+        """Просроченный токен из фронтового интерцептора не ломает публичный список школ."""
+        token = AccessToken.for_user(make_admin())
+        token.set_exp(lifetime=timedelta(seconds=-1))
+        response = self.client.get(
+            reverse("school_directory"), HTTP_AUTHORIZATION=f"Bearer {token}",
+        )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data, [{"id": str(self.school.pk), "name": "Школа №1"}])
 

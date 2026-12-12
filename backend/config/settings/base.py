@@ -100,8 +100,10 @@ AUTHENTICATION_BACKENDS = [
 ]
 
 REST_FRAMEWORK = {
+    # Просроченный/повреждённый JWT не должен превращать публичный AllowAny-ресурс
+    # в 401; на закрытых эндпоинтах IsAuthenticated по-прежнему вернёт 401.
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework_simplejwt.authentication.JWTAuthentication",
+        "core.authentication.LenientJWTAuthentication",
     ],
     # По умолчанию всё закрыто; эндпоинты без авторизации открываются
     # осознанно в конкретном view (allow_any).

@@ -1,7 +1,7 @@
 name: Deploy
 
 # Развертывание на целевой хост по SSH (без Docker, как и вся платформа):
-#   backend  — git pull на хосте → venv → migrate → collectstatic → рестарт
+#   backend  — git pull на хосте → venv → migrate → seed справочников → collectstatic → рестарт
 #              systemd-юнита (gunicorn), затем smoke-проверка /healthz/;
 #   frontend — сборка в CI и rsync dist/ в каталог раздачи nginx;
 #   bot      — опционально, включается переменной репозитория DEPLOY_BOT=true.
@@ -70,6 +70,7 @@ jobs:
           set -a; . ../.env; set +a
           export DJANGO_SETTINGS_MODULE=config.settings.prod
           .venv/bin/python manage.py migrate --noinput
+          .venv/bin/python manage.py seed_plants_reference
           .venv/bin/python manage.py collectstatic --noinput --clear
           # root-деплой создаёт root-файлы, а сервис работает под DEPLOY_OWNER —
           # вернуть владение (иначе gunicorn не сможет писать в SQLite)
