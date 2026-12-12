@@ -19,6 +19,8 @@ interface PlantPinProperties {
   name: string;
   species: string;
   school: string;
+  /** Валидированный цвет маркера (publicStatusColor) для paint ["get", "color"]. */
+  color: string;
   statusName: string;
   statusColor: string;
   url: string;
