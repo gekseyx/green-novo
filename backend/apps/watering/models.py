@@ -82,7 +82,13 @@ class WateringLog(BaseModel):
         OVERDUE = "overdue", "С опозданием"
 
     schedule = models.ForeignKey(
-        WateringSchedule, on_delete=models.PROTECT, related_name="logs", verbose_name="Расписание"
+        WateringSchedule, on_delete=models.PROTECT, related_name="logs", null=True, blank=True,
+        verbose_name="Расписание",
+    )
+    # Старые записи могут ссылаться на расписание без растения; новые всегда имеют plant.
+    plant = models.ForeignKey(
+        "plants.Plant", on_delete=models.PROTECT, related_name="watering_logs",
+        null=True, blank=True, verbose_name="Растение",
     )
     watered_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="watering_logs",
@@ -102,6 +108,10 @@ class WateringLog(BaseModel):
         ordering = ["-watered_at", "-id"]
         verbose_name = "Полив"
         verbose_name_plural = "Журнал поливов"
+        constraints = [models.CheckConstraint(
+            condition=Q(plant__isnull=False) | Q(schedule__isnull=False),
+            name="watering_log_has_plant_or_schedule",
+        )]
 
 
 class WateringScheduleAdjustment(BaseModel):

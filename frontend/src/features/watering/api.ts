@@ -24,7 +24,7 @@ export interface WateringScheduleResponse {
 export interface WateringLogResponse {
   id: number;
   plant: number | null;
-  schedule: number;
+  schedule: number | null;
   watered_by: number;
   watered_at: string;
   scheduled_next_date: string | null;

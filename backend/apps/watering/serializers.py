@@ -47,7 +47,12 @@ class ScheduleCreateSerializer(serializers.Serializer):
 
 
 class WateringLogSerializer(serializers.ModelSerializer):
-    plant = serializers.IntegerField(source="schedule.plant_id", read_only=True)
+    plant = serializers.SerializerMethodField()
+
+    def get_plant(self, log):
+        return log.plant_id if log.plant_id is not None else (
+            log.schedule.plant_id if log.schedule else None
+        )
 
     class Meta:
         model = WateringLog
