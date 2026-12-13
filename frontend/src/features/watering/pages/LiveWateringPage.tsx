@@ -1,11 +1,11 @@
-import { IonAlert, IonButton, IonButtons, IonChip, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonPage, IonSearchbar, IonSegment, IonSegmentButton, IonTextarea, IonTitle, IonToolbar } from "@ionic/react";
+import { IonAlert, IonButton, IonButtons, IonChip, IonContent, IonHeader, IonIcon, IonInput, IonItem, IonLabel, IonList, IonPage, IonSearchbar, IonSegment, IonSegmentButton, IonTextarea, IonTitle, IonToolbar, useIonViewWillLeave } from "@ionic/react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { calendarClearOutline, chevronBackOutline, chevronForwardOutline, leafOutline } from "ionicons/icons";
 import { isAxiosError } from "axios";
-import { useEffect, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { fetchPlants } from "../../plants/api";
 import { useAuthStore } from "../../../shared/stores/auth";
-import { assignScheduleFromNorm, createSchedule, fetchAllWateringLogs, markPlantWatered, updateSchedule } from "../api";
+import { assignScheduleFromNorm, cancelWatering, createSchedule, fetchAllWateringLogs, markPlantWatered, updateSchedule } from "../api";
 import { WeatherForecast } from "../components/WeatherForecast";
 import { CancelWateringRequest } from "../components/CancelWateringRequest";
 import { plannedOn, type Schedule } from "../model/watering";
@@ -13,7 +13,19 @@ import type { Plant } from "../../../shared/api/types";
 import { useSchedules } from "../useSchedules";
 import "../components/watering.css";
 
-type View = "list" | "detail" | "history" | "edit" | "calendar" | "cancel-request";
+type View = "list" | "detail" | "history" | "edit" | "calendar" | "cancel-request" | "cancel-direct";
+type FormMode = { kind: "create" } | { kind: "edit"; scheduleId: number };
+type WateringAction = {
+  action: "water" | "assign" | "edit" | "create" | "cancel";
+  plantId: number;
+  navigationVersion: number;
+  scheduleId?: number;
+  logId?: number;
+  reason?: string;
+  interval: string;
+  volume: string;
+  notes: string;
+};
 const labels = { in_schedule: "В норме", watering_today: "Поливать сегодня", overdue: "Просрочено", just_watered: "Недавно полито" };
 
 function LiveCalendar({ plants, schedules, onBack, onOpen }: { plants: Plant[]; schedules: Schedule[]; onBack: () => void; onOpen: (id: number) => void }) {
@@ -60,7 +72,15 @@ export function LiveWateringPage({ tabPress }: { tabPress: number }) {
   const [interval, setInterval] = useState("");
   const [volume, setVolume] = useState("");
   const [notes, setNotes] = useState("");
-  useEffect(() => {
+  const [cancelTarget, setCancelTarget] = useState<{ plantId: number; wateredAt: string } | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [formMode, setFormMode] = useState<FormMode | null>(null);
+  const navigationVersion = useRef(0);
+
+  // Отложенные ответы не должны менять экран после ухода с вкладки.
+  useIonViewWillLeave(() => { navigationVersion.current += 1; });
+  useLayoutEffect(() => {
+    navigationVersion.current += 1;
     setView("list");
     setSelectedId(null);
     setError(null);
@@ -70,31 +90,60 @@ export function LiveWateringPage({ tabPress }: { tabPress: number }) {
   const schedules = schedulesQuery.data ?? [];
   const plant = plants.find((item) => item.id === selectedId);
   const schedule = schedules.find((item) => item.plant === selectedId);
+  const lastWateredAt = [schedule?.last_watered_at, plant?.last_watering_at]
+    .filter((value): value is string => typeof value === "string" && Number.isFinite(Date.parse(value)))
+    .sort((a, b) => Date.parse(b) - Date.parse(a))[0] ?? null;
+  const recentlyWatered = Boolean(lastWateredAt && Date.now() - new Date(lastWateredAt).getTime() < 24 * 60 * 60 * 1000);
   const canEdit = user?.role === "teacher";
   const canWater = Boolean(plant && (user?.role === "teacher" || (user?.role === "student" && (!plant.responsible_user || String(plant.responsible_user.user_id) === String(user.id)))));
-  const logs = useQuery({ queryKey: ["watering-logs", user?.id, selectedId], queryFn: ({ signal }) => fetchAllWateringLogs(selectedId!, signal), enabled: view === "history" && selectedId !== null });
+  const logs = useQuery({ queryKey: ["watering-logs", user?.id, selectedId], queryFn: ({ signal }) => fetchAllWateringLogs(selectedId!, signal), enabled: (view === "history" || view === "cancel-direct") && selectedId !== null });
+  const targetLog = cancelTarget && logs.data?.find((log) => !log.cancelled_at && Date.parse(log.watered_at) === Date.parse(cancelTarget.wateredAt));
   const refresh = async () => { await Promise.all([queryClient.invalidateQueries({ queryKey: ["watering-schedules"] }), queryClient.invalidateQueries({ queryKey: ["watering-plants"] }), queryClient.invalidateQueries({ queryKey: ["watering-logs"] })]); };
-  const mutation = useMutation({ mutationFn: async (action: "water" | "assign" | "edit" | "create") => {
-    if (!plant) throw new Error("Растение не выбрано");
-    if (action === "water") return markPlantWatered(plant.id);
-    if (action === "assign") return assignScheduleFromNorm(plant.id);
-    const days = Number(interval), amount = volume.trim() === "" ? null : Number(volume);
+  const mutation = useMutation({ mutationFn: async (request: WateringAction) => {
+    if (request.action === "water") return markPlantWatered(request.plantId);
+    if (request.action === "assign") return assignScheduleFromNorm(request.plantId);
+    if (request.action === "cancel") {
+      if (request.logId == null || !request.reason?.trim()) throw new Error("Укажите причину отмены.");
+      return cancelWatering(request.plantId, request.logId, request.reason.trim());
+    }
+    const days = Number(request.interval), amount = request.volume.trim() === "" ? null : Number(request.volume);
     if (!Number.isInteger(days) || days < 1 || (amount !== null && (!Number.isInteger(amount) || amount < 0))) throw new Error("Проверьте интервал и объём воды.");
-    if (action === "create") return createSchedule({ plant: plant.id, interval_days: days, water_amount_ml: amount, notes });
-    if (!schedule) throw new Error("Расписание не найдено");
-    return updateSchedule(schedule.id, { interval_days: days, water_amount_ml: amount, notes });
-  }, onSuccess: async () => { await refresh(); setView((current) => current === "list" ? current : "detail"); setError(null); }, onError: (err) => setError(err instanceof Error && !isAxiosError(err) ? err.message : errorText(err)) });
+    if (request.action === "create") return createSchedule({ plant: request.plantId, interval_days: days, water_amount_ml: amount, notes: request.notes });
+    if (request.scheduleId == null) throw new Error("Расписание не найдено");
+    return updateSchedule(request.scheduleId, { interval_days: days, water_amount_ml: amount, notes: request.notes });
+  }, onSuccess: async (_result, request) => {
+    await refresh();
+    if (request.navigationVersion === navigationVersion.current) { setView("detail"); setError(null); }
+  }, onError: (err, request) => {
+    if (request.navigationVersion === navigationVersion.current) setError(err instanceof Error && !isAxiosError(err) ? err.message : errorText(err));
+  } });
   const due = schedules.filter((item) => item.status === "watering_today" || item.status === "overdue");
   const shown = schedules.filter((item) => (filter === "all" || item.status === "watering_today" || item.status === "overdue") && plants.some((p) => p.id === item.plant && p.name.toLocaleLowerCase("ru").includes(search.toLocaleLowerCase("ru"))));
   const missing = plants.filter((item) => !schedules.some((s) => s.plant === item.id) && item.name.toLocaleLowerCase("ru").includes(search.toLocaleLowerCase("ru")));
-  const back = () => { setError(null); setView(view === "detail" || view === "calendar" ? "list" : "detail"); };
-  function open(id: number) { setError(null); setSelectedId(id); setView("detail"); }
-  function edit() { if (!schedule) return; setInterval(String(schedule.interval_days)); setVolume(schedule.water_amount_ml == null ? "" : String(schedule.water_amount_ml)); setNotes(schedule.notes); setView("edit"); }
-  function create() { setInterval(plant?.species?.watering_interval_days?.toString() ?? ""); setVolume(plant?.species?.watering_norm_ml?.toString() ?? ""); setNotes(""); setView("edit"); }
-  function submit(event: FormEvent) { event.preventDefault(); mutation.mutate(schedule ? "edit" : "create"); }
+  function navigate(nextView: View) { navigationVersion.current += 1; setError(null); setView(nextView); }
+  const back = () => navigate(view === "detail" || view === "calendar" ? "list" : "detail");
+  function open(id: number) { setSelectedId(id); navigate("detail"); }
+  function edit() { if (!schedule) return; setFormMode({ kind: "edit", scheduleId: schedule.id }); setInterval(String(schedule.interval_days)); setVolume(schedule.water_amount_ml == null ? "" : String(schedule.water_amount_ml)); setNotes(schedule.notes); navigate("edit"); }
+  function create() { setFormMode({ kind: "create" }); setInterval(plant?.species?.watering_interval_days?.toString() ?? ""); setVolume(plant?.species?.watering_norm_ml?.toString() ?? ""); setNotes(""); navigate("edit"); }
+  function perform(action: WateringAction["action"], scheduleId?: number) {
+    if (!plant) return;
+    mutation.mutate({ action, plantId: plant.id, navigationVersion: navigationVersion.current, scheduleId, interval, volume, notes });
+  }
+  function submit(event: FormEvent) { event.preventDefault(); if (formMode) perform(formMode.kind, formMode.kind === "edit" ? formMode.scheduleId : undefined); }
+  function openCancellation() {
+    if (!plant || !lastWateredAt) return;
+    setCancelTarget({ plantId: plant.id, wateredAt: lastWateredAt });
+    setCancelReason("");
+    navigate("cancel-direct");
+  }
+  function submitCancellation(event: FormEvent) {
+    event.preventDefault();
+    if (!plant || !cancelTarget || cancelTarget.plantId !== plant.id || !targetLog || logs.isFetching || !cancelReason.trim()) return;
+    mutation.mutate({ action: "cancel", plantId: plant.id, navigationVersion: navigationVersion.current, logId: targetLog.id, reason: cancelReason, interval, volume, notes });
+  }
   const calendarSchedules = schedules.filter((item) => item.plant && item.next_watering_date).map((item) => ({ id: String(item.id), plantId: String(item.plant), interval: item.interval_days, volume: item.water_amount_ml ?? 0, next: `${item.next_watering_date}T12:00:00`, last: item.last_watered_at, time: "", notes: item.notes, soil: "", moisture: "", weather: item.weather_adjustment_enabled, logs: [] }));
 
-  return <IonPage><IonHeader><IonToolbar color="primary"><IonTitle>Полив</IonTitle><IonButtons slot="end"><IonButton aria-label="Календарь полива" title="Календарь полива" onClick={() => setView("calendar")}><IonIcon slot="icon-only" icon={calendarClearOutline} /></IonButton></IonButtons></IonToolbar></IonHeader><IonContent className="ion-padding">
+  return <IonPage><IonHeader><IonToolbar color="primary"><IonTitle>Полив</IonTitle><IonButtons slot="end"><IonButton aria-label="Календарь полива" title="Календарь полива" onClick={() => navigate("calendar")}><IonIcon slot="icon-only" icon={calendarClearOutline} /></IonButton></IonButtons></IonToolbar></IonHeader><IonContent className="ion-padding">
     {(plantsQuery.isPending || schedulesQuery.isPending) ? <div className="watering-view" role="status">Загрузка...</div> : (plantsQuery.isError || schedulesQuery.isError) ? <div className="watering-view" role="alert">Не удалось загрузить данные. <IonButton fill="clear" onClick={() => { void plantsQuery.refetch(); void schedulesQuery.refetch(); }}>Повторить</IonButton></div> : <>
       {view === "list" && <div className="watering-view">
         <div className="watering-section-heading"><h1>Расписания полива</h1><span>{schedules.length} объектов</span></div>
@@ -107,7 +156,7 @@ export function LiveWateringPage({ tabPress }: { tabPress: number }) {
         {shown.length ? <IonList className="watering-list">{shown.map((item) => { const p = plants.find((plantItem) => plantItem.id === item.plant)!; return <IonItem button key={item.id} onClick={() => open(p.id)}><IonIcon slot="start" icon={leafOutline} color="primary" /><IonLabel><h3>{p.name}</h3><p>{p.place_description} · Каждые {item.interval_days} дн.</p></IonLabel></IonItem>; })}</IonList> : <div className="watering-empty">Нет расписаний по выбранному фильтру</div>}
         {missing.length > 0 && <section className="watering-missing"><h2>Требуют настройки ({missing.length})</h2><IonList className="watering-list">{missing.map((p) => <IonItem button key={p.id} onClick={() => open(p.id)}><IonIcon slot="start" icon={leafOutline} color="primary" /><IonLabel><h3>{p.name}</h3><p>{p.place_description}</p></IonLabel><IonChip slot="end" color="danger">Нет расписания</IonChip></IonItem>)}</IonList></section>}
       </div>}
-      {view === "calendar" && <LiveCalendar plants={plants} schedules={calendarSchedules} onBack={() => setView("list")} onOpen={open} />}
+      {view === "calendar" && <LiveCalendar plants={plants} schedules={calendarSchedules} onBack={() => navigate("list")} onOpen={open} />}
       {view === "detail" && plant && <div className="watering-view">
         <IonButton className="watering-back" fill="clear" onClick={back}><IonIcon slot="start" icon={chevronBackOutline} />Назад</IonButton>
         <div className="watering-detail-heading"><h1>{plant.name}</h1>{schedule && canEdit && <IonButton fill="clear" onClick={edit}>Изменить</IonButton>}</div>
@@ -115,15 +164,25 @@ export function LiveWateringPage({ tabPress }: { tabPress: number }) {
           {schedule ? <><div className="watering-history-row"><span>Интервал</span><strong>Каждые {schedule.interval_days} дн.</strong></div><div className="watering-history-row"><span>Объём воды</span><strong>{schedule.water_amount_ml == null ? "Не указан" : `${schedule.water_amount_ml} мл`}</strong></div><div className="watering-history-row"><span>Статус</span><strong>{schedule.status ? labels[schedule.status] : "Нет даты"}</strong></div><div className="watering-history-row"><span>Следующий полив</span><strong>{schedule.next_watering_date ?? "Не указан"}</strong></div></> : <div className="watering-empty">Нет расписания</div>}
         </div>
         <div className="watering-actions">
-          {canWater && (user?.role === "student" && schedule?.status === "just_watered" && schedule.last_watered_at ? <IonButton color="danger" disabled={mutation.isPending} onClick={() => setView("cancel-request")}>Заявка на отмену</IonButton> : <IonButton disabled={mutation.isPending || schedule?.status === "just_watered" || Boolean(plant.last_watering_at && Date.now() - new Date(plant.last_watering_at).getTime() < 24 * 60 * 60 * 1000)} onClick={() => setConfirm(true)}>Отметить полив</IonButton>)}
-          {!schedule && canWater && <IonButton fill="outline" disabled={mutation.isPending} onClick={() => canEdit ? create() : mutation.mutate("assign")}>Назначить расписание</IonButton>}
-          <IonButton fill="outline" onClick={() => setView("history")}>Журнал поливов</IonButton>
+          {canWater && (recentlyWatered ? <IonButton color="danger" disabled={mutation.isPending} onClick={() => user?.role === "student" ? navigate("cancel-request") : openCancellation()}>{user?.role === "student" ? "Заявка на отмену" : "Отменить полив"}</IonButton> : <IonButton disabled={mutation.isPending} onClick={() => setConfirm(true)}>Отметить полив</IonButton>)}
+          {!schedule && canWater && <IonButton fill="outline" disabled={mutation.isPending} onClick={() => canEdit ? create() : perform("assign")}>Назначить расписание</IonButton>}
+          <IonButton fill="outline" onClick={() => navigate("history")}>Журнал поливов</IonButton>
         </div>
       </div>}
-      {view === "cancel-request" && plant && schedule?.last_watered_at && <CancelWateringRequest key={`${plant.id}-${schedule.last_watered_at}`} plantId={plant.id} name={plant.name} place={plant.place_description} wateredAt={schedule.last_watered_at} onBack={() => setView("detail")} />}
-      {view === "history" && plant && <div className="watering-view"><IonButton className="watering-back" fill="clear" onClick={back}><IonIcon slot="start" icon={chevronBackOutline} />Назад</IonButton><h1>Журнал поливов</h1><p>{plant.name}</p>{logs.isPending ? <p>Загрузка...</p> : logs.isError ? <p role="alert">Не удалось загрузить журнал. <IonButton fill="clear" onClick={() => void logs.refetch()}>Повторить</IonButton></p> : logs.data.length ? <IonList className="watering-list">{logs.data.map((item) => <IonItem key={item.id}><IonLabel><h3>{new Date(item.watered_at).toLocaleString("ru-RU")}</h3><p>Пользователь №{item.watered_by}</p></IonLabel></IonItem>)}</IonList> : <div className="watering-empty">Записей пока нет</div>}</div>}
+      {view === "cancel-request" && plant && lastWateredAt && <CancelWateringRequest key={`${plant.id}-${lastWateredAt}`} plantId={plant.id} name={plant.name} place={plant.place_description} wateredAt={lastWateredAt} onBack={() => navigate("detail")} />}
+      {view === "cancel-direct" && plant && cancelTarget && <div className="watering-view">
+        <IonButton className="watering-back" fill="clear" onClick={back}><IonIcon slot="start" icon={chevronBackOutline} />Назад</IonButton>
+        <h1>Отмена полива</h1>
+        <IonList className="watering-list"><IonItem><IonLabel><h3>{plant.name}</h3><p>{plant.place_description}</p></IonLabel></IonItem><IonItem><IonLabel>Отметка сделана</IonLabel><IonLabel slot="end">{new Date(cancelTarget.wateredAt).toLocaleString("ru-RU")}</IonLabel></IonItem></IonList>
+        <form className="watering-form" onSubmit={submitCancellation}>
+          <IonTextarea label="Причина отмены" labelPlacement="stacked" fill="outline" required value={cancelReason} onIonInput={(event) => setCancelReason(event.detail.value ?? "")} />
+          {logs.isError ? <p role="alert">Не удалось загрузить журнал. <IonButton fill="clear" onClick={() => void logs.refetch()}>Повторить</IonButton></p> : !logs.isFetching && !targetLog ? <p role="alert">Отметка изменилась или недоступна. Вернитесь к растению и обновите данные.</p> : null}
+          <div className="watering-actions"><IonButton type="submit" color="danger" disabled={mutation.isPending || logs.isFetching || logs.isError || !targetLog || !cancelReason.trim()}>Отменить полив</IonButton><IonButton fill="outline" disabled={mutation.isPending} onClick={back}>Назад</IonButton></div>
+        </form>
+      </div>}
+      {view === "history" && plant && <div className="watering-view"><IonButton className="watering-back" fill="clear" onClick={back}><IonIcon slot="start" icon={chevronBackOutline} />Назад</IonButton><h1>Журнал поливов</h1><p>{plant.name}</p>{logs.isPending ? <p>Загрузка...</p> : logs.isError ? <p role="alert">Не удалось загрузить журнал. <IonButton fill="clear" onClick={() => void logs.refetch()}>Повторить</IonButton></p> : logs.data.length ? <IonList className="watering-list">{logs.data.map((item) => <IonItem key={item.id}><IonLabel><h3>{new Date(item.watered_at).toLocaleString("ru-RU")}</h3><p>Пользователь №{item.watered_by}</p>{item.cancelled_at && <><p>Отменено: {new Date(item.cancelled_at).toLocaleString("ru-RU")}</p>{item.cancelled_by != null && <p>Отменил: пользователь №{item.cancelled_by}</p>}<p>Причина: {item.cancellation_reason}</p></>}</IonLabel></IonItem>)}</IonList> : <div className="watering-empty">Записей пока нет</div>}</div>}
       {view === "edit" && plant && canEdit && <div className="watering-view">
-        <IonButton className="watering-back" fill="clear" onClick={back}><IonIcon slot="start" icon={chevronBackOutline} />Назад</IonButton><h1>{schedule ? "Редактировать расписание" : "Назначить расписание"}</h1>
+        <IonButton className="watering-back" fill="clear" onClick={back}><IonIcon slot="start" icon={chevronBackOutline} />Назад</IonButton><h1>{formMode?.kind === "edit" ? "Редактировать расписание" : "Назначить расписание"}</h1>
         <form className="watering-form" onSubmit={submit}><div className="watering-form-grid">
           <IonInput label="Растение" labelPlacement="stacked" value={plant.name} readonly />
           <IonInput label="Место" labelPlacement="stacked" value={plant.place_description} readonly />
@@ -133,5 +192,5 @@ export function LiveWateringPage({ tabPress }: { tabPress: number }) {
         </div><div className="watering-actions"><IonButton type="submit" disabled={mutation.isPending}>Сохранить</IonButton><IonButton fill="outline" onClick={back}>Отмена</IonButton></div></form>
       </div>}
     </>}
-  </IonContent><IonAlert isOpen={Boolean(error)} header="Ошибка" message={error ?? ""} buttons={["Закрыть"]} onDidDismiss={() => setError(null)} /><IonAlert isOpen={confirm} header="Отметить полив?" message={plant ? `Подтвердите полив растения «${plant.name}».` : ""} buttons={[{ text: "Отмена", role: "cancel" }, { text: "Да, полили", handler: () => mutation.mutate("water") }]} onDidDismiss={() => setConfirm(false)} /></IonPage>;
+  </IonContent><IonAlert isOpen={Boolean(error)} header="Ошибка" message={error ?? ""} buttons={["Закрыть"]} onDidDismiss={() => setError(null)} /><IonAlert isOpen={confirm} header="Отметить полив?" message={plant ? `Подтвердите полив растения «${plant.name}».` : ""} buttons={[{ text: "Отмена", role: "cancel" }, { text: "Да, полили", handler: () => perform("water") }]} onDidDismiss={() => setConfirm(false)} /></IonPage>;
 }

@@ -6,10 +6,11 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from apps.accounts.models import School
+from apps.accounts.models import School, User
 from apps.plants.models import Plant, Status
 
 from .models import WateringSchedule, WateringScheduleAdjustment, WeatherForecastDay
+from .services import cancel_last_watering, mark_watered
 from .weather import WeatherDay, WeatherError
 from .weather_adjustments import apply_heat
 from .weather_store import cached_forecast, save_forecast
@@ -79,6 +80,29 @@ class HeatAdjustmentTests(TestCase):
         self.assertTrue(apply_heat(self.schedule.pk, self.schedule.next_watering_date, 30))
         self.schedule.refresh_from_db()
         self.assertEqual(self.schedule.next_watering_date, self.today)
+
+    def test_heat_can_be_reapplied_after_watering_cancellation(self):
+        self.schedule.next_watering_date = self.today + timedelta(days=6)
+        self.schedule.save(update_fields=["next_watering_date"])
+        user = User.objects.create_user(username="T0001", password="test-password")
+        log = mark_watered(self.plant, user)
+        target = self.schedule.next_watering_date
+        self.assertTrue(apply_heat(self.schedule.pk, target, 30))
+        old_adjustment = WateringScheduleAdjustment.objects.get(schedule=self.schedule)
+
+        cancel_last_watering(self.plant, user, log.pk, "Ошибочная отметка")
+        self.schedule.refresh_from_db()
+        old_adjustment.refresh_from_db()
+        self.assertEqual(self.schedule.next_watering_date, target)
+        self.assertIsNotNone(old_adjustment.reverted_at)
+
+        self.assertTrue(apply_heat(self.schedule.pk, target, 30))
+        self.schedule.refresh_from_db()
+        self.assertFalse(apply_heat(self.schedule.pk, self.schedule.next_watering_date, 30))
+        adjustments = WateringScheduleAdjustment.objects.filter(schedule=self.schedule)
+        self.assertEqual(adjustments.count(), 2)
+        self.assertEqual(adjustments.filter(reverted_at__isnull=True).count(), 1)
+        self.assertEqual(adjustments.filter(reverted_at__isnull=False).count(), 1)
 
     @patch("apps.watering.management.commands.sync_weather.forecast")
     def test_command_uses_only_forecast_for_target_date(self, get_forecast):

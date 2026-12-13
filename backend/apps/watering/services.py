@@ -9,7 +9,15 @@ from django.utils import timezone
 
 from apps.plants.models import Plant
 
-from .models import WateringLog, WateringSchedule
+from .models import WateringLog, WateringSchedule, WateringScheduleAdjustment
+
+
+def _active_logs(plant_id):
+    """Действительные факты по растению, включая старые записи без plant_id."""
+    return WateringLog.objects.filter(
+        Q(plant_id=plant_id) | Q(plant__isnull=True, schedule__plant_id=plant_id),
+        archived_at__isnull=True, cancelled_at__isnull=True,
+    )
 
 
 @transaction.atomic
@@ -25,14 +33,7 @@ def mark_watered(plant: Plant, user) -> WateringLog:
         raise ValidationError({"detail": "Нельзя полить архивированное растение."})
 
     now = timezone.now()
-    last_log = (
-        WateringLog.objects.filter(
-            Q(plant_id=plant.pk) | Q(plant__isnull=True, schedule__plant_id=plant.pk),
-            archived_at__isnull=True,
-        )
-        .order_by("-watered_at", "-pk")
-        .first()
-    )
+    last_log = _active_logs(plant.pk).order_by("-watered_at", "-pk").first()
     if last_log is not None and now - last_log.watered_at < timedelta(hours=24):
         raise ValidationError({
             "detail": "Это растение полили недавно.",
@@ -84,3 +85,50 @@ def mark_watered(plant: Plant, user) -> WateringLog:
     plant.last_watering_at = now
     plant.save(update_fields=["last_watering_at", "updated_at"])
     return log
+
+
+@transaction.atomic
+def cancel_last_watering(plant: Plant, user, log_id: int, reason: str) -> WateringLog:
+    """Отменить последний факт, сохранив аудит и восстановив действующий график."""
+    reason = reason.strip()
+    if not reason:
+        raise ValidationError({"reason": "Укажите причину отмены."})
+
+    # Все операции полива и изменения расписания блокируют растение первым.
+    plant = Plant.objects.select_for_update().get(pk=plant.pk)
+    if plant.archived_at is not None:
+        raise ValidationError({"detail": "Нельзя отменить полив архивированного растения."})
+    schedule = WateringSchedule.objects.select_for_update().filter(
+        plant_id=plant.pk, archived_at__isnull=True,
+    ).first()
+    latest = _active_logs(plant.pk).order_by("-watered_at", "-pk").first()
+    if latest is None or latest.pk != log_id:
+        raise ValidationError({"detail": "Полив уже отменён или не является последним."})
+
+    now = timezone.now()
+    latest.cancelled_at = now
+    latest.cancelled_by = user
+    latest.cancellation_reason = reason
+    latest.save(update_fields=["cancelled_at", "cancelled_by", "cancellation_reason", "updated_at"])
+    previous = _active_logs(plant.pk).order_by("-watered_at", "-pk").first()
+    previous_at = previous.watered_at if previous else None
+    plant.last_watering_at = previous_at
+    plant.save(update_fields=["last_watering_at", "updated_at"])
+
+    if schedule:
+        # Погодная корректировка после ошибочного полива относится к его циклу;
+        # не удаляем её из истории, а отмечаем отменённой.
+        WateringScheduleAdjustment.objects.filter(
+            schedule=schedule, reverted_at__isnull=True, applied_at__gte=latest.watered_at,
+            reason__in=[WateringScheduleAdjustment.Reason.HEAT_WAVE,
+                        WateringScheduleAdjustment.Reason.RAIN_FORECAST],
+        ).update(reverted_at=now)
+        schedule.last_watered_at = previous_at
+        if (latest.schedule_id == schedule.pk and latest.scheduled_next_date is not None
+                and latest.interval_days_at_watering == schedule.interval_days):
+            schedule.next_watering_date = latest.scheduled_next_date
+        else:
+            base_date = timezone.localdate(previous_at or schedule.created_at)
+            schedule.next_watering_date = base_date + timedelta(days=schedule.interval_days)
+        schedule.save(update_fields=["last_watered_at", "next_watering_date", "updated_at"])
+    return latest

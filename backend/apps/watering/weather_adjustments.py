@@ -17,8 +17,6 @@ def apply_heat(
     expected_schedule_updated_at=None, expected_location=None,
 ):
     """Сдвинуть дату один раз, если расписание не изменилось после получения прогноза."""
-    now = timezone.now()
-    today = timezone.localdate(now, ZoneInfo(timezone_name))
     with transaction.atomic():
         plant_id = WateringSchedule.objects.filter(pk=schedule_id).values_list(
             "plant_id", flat=True
@@ -29,6 +27,8 @@ def apply_heat(
             pk=plant_id, school__archived_at__isnull=True
         ).first()
         schedule = WateringSchedule.objects.select_for_update().filter(pk=schedule_id).first()
+        now = timezone.now()
+        today = timezone.localdate(now, ZoneInfo(timezone_name))
         if (not plant or plant.archived_at or not plant.use_weather_forecast or not schedule
                 or schedule.archived_at or schedule.plant_id != plant.pk
                 or schedule.next_watering_date != target_date or target_date <= today):
@@ -51,6 +51,7 @@ def apply_heat(
         adjustment, created = WateringScheduleAdjustment.objects.get_or_create(
             schedule=schedule, target_date=target_date,
             reason=WateringScheduleAdjustment.Reason.HEAT_WAVE,
+            reverted_at=None,
             defaults={"resulting_date": shifted, "adjustment_days": (shifted-target_date).days,
                       "applied_at": now},
         )

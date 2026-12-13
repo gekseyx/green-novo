@@ -103,6 +103,12 @@ class WateringLog(BaseModel):
         null=True, blank=True, verbose_name="Интервал на момент полива, дней"
     )
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.NORMAL)
+    cancelled_at = models.DateTimeField(null=True, blank=True, verbose_name="Отменено")
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, null=True, blank=True,
+        related_name="cancelled_watering_logs", verbose_name="Кто отменил",
+    )
+    cancellation_reason = models.TextField(blank=True, verbose_name="Причина отмены")
 
     class Meta:
         ordering = ["-watered_at", "-id"]
@@ -138,6 +144,7 @@ class WateringScheduleAdjustment(BaseModel):
         constraints = [
             models.UniqueConstraint(
                 fields=["schedule", "target_date", "reason"],
+                condition=Q(reverted_at__isnull=True),
                 name="watering_unique_weather_adjustment",
             )
         ]
